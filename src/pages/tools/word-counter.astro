@@ -1,0 +1,4 @@
+---
+import ToolShell from '../../components/ToolShell.astro';
+---
+<ToolShell slug="word-counter" title="Word Counter" description="Count words, characters, sentences and paragraphs as you type — free, live and private." steps={["Type or paste your text into the box.", "The counts update live: words, characters with and without spaces, sentences, paragraphs, reading time and your longest word.", "Copy the text back out or clear the box to start again. Nothing is uploaded or stored."]} faqs={[{q:'What counts as a word?',a:'Any run of characters separated by spaces or line breaks — the same rule most editors use.'},{q:'How is reading time worked out?',a:'Words divided by 200 words per minute, the usual average reading speed.'},{q:'Is my text uploaded?',a:'No. Counting runs entirely in your browser and the text never leaves your device.'}]}><div id="tool-app" class="app-word-counter"></div><script>import '../../scripts/word-counter.js';</script></ToolShell>

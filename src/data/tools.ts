@@ -70,9 +70,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Images',
     categorySlug: 'images',
     shortDesc: 'Set exact pixel dimensions or switch between JPG, PNG, and WebP in seconds.',
-    seoTitle: 'Resize & Convert Image Online — JPG, PNG & WebP Converter',
+    seoTitle: 'Resize Image Online Free — By Pixels, % or KB',
     seoDescription:
-      'Resize images by exact pixels or percentage and convert between JPG, PNG, and WebP locally in your browser without uploading files.',
+      'Resize images online free — exact pixels, percentage or target KB. JPG, PNG & WebP, no upload, no sign-up.',
     keywords: [
       'resize image',
       'image resizer',
@@ -158,9 +158,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Images',
     categorySlug: 'images',
     shortDesc: 'Convert between JPG, PNG and WebP in one place — PNG to JPG, JPG to PNG, or anything to WebP.',
-    seoTitle: 'Image Format Converter — PNG to JPG, JPG to PNG & WebP',
+    seoTitle: 'PNG to JPG Converter — Free JPG, PNG & WebP Converter',
     seoDescription:
-      'Convert images between JPG, PNG and WebP directly in your browser. PNG to JPG, JPG to PNG, or any image to WebP — free, private, no upload.',
+      'Convert PNG to JPG, JPG to PNG, JPG to WebP & WebP to JPG online free. No upload, no sign-up, batch.',
     keywords: [
       'png to jpg',
       'jpg to png',
@@ -172,7 +172,29 @@ export const TOOLS: ToolMeta[] = [
     ],
     formats: ['JPG ↔ PNG ↔ WebP', 'Quality control', 'No upload'],
     icon: 'convert',
-    related: ['compress-image', 'resize-image', 'images-to-pdf'],
+    related: ['compress-image', 'resize-image', 'heic-to-jpg'],
+  },
+  {
+    slug: 'heic-to-jpg',
+    url: '/tools/heic-to-jpg/',
+    name: 'HEIC to JPG',
+    category: 'Images',
+    categorySlug: 'images',
+    shortDesc: 'Convert iPhone HEIC photos to JPG or PNG in your browser — batch, with a quality slider.',
+    seoTitle: 'HEIC to JPG Converter Online Free — iPhone Photos to JPG',
+    seoDescription:
+      'Convert HEIC photos to JPG free in your browser. iPhone photos to JPG or PNG, no upload, no signup — your files never leave your device.',
+    keywords: [
+      'heic to jpg',
+      'heic to jpg converter online free',
+      'convert heic to jpg',
+      'iphone photo to jpg',
+      'heif to jpg',
+    ],
+    formats: ['HEIC / HEIF', 'JPG / PNG', 'Batch + ZIP'],
+    icon: 'convert',
+    isNew: true,
+    related: ['convert-image', 'compress-image', 'resize-image'],
   },
   {
     slug: 'resize-instagram',
@@ -181,9 +203,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Images',
     categorySlug: 'images',
     shortDesc: 'Resize photos for Instagram posts, portraits, stories and reels — 1:1, 4:5, 9:16 and landscape, ready to upload.',
-    seoTitle: 'Resize Image for Instagram — Post, Story & Reel Sizes (1080×1080, 1080×1920)',
+    seoTitle: 'Resize Image for Instagram Free — Post, Story, Reel',
     seoDescription:
-      'Resize any photo for Instagram in your browser: square posts 1080×1080, portraits 4:5, stories and reels 1080×1920, or landscape. Fit or crop, no upload.',
+      'Resize any photo for Instagram free in your browser — 1080×1080 post, 1080×1350 portrait, 1080×1920 story & reel. No upload, no signup.',
     keywords: [
       'resize image for instagram',
       'instagram post size',
@@ -205,7 +227,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Resize any image to the perfect YouTube thumbnail size — 1280×720, 16:9, ready to upload.',
     seoTitle: 'Resize Image for YouTube Thumbnail — 1280×720 (16:9)',
     seoDescription:
-      'Resize any image to a YouTube thumbnail in your browser: exactly 1280×720, 16:9. Fit with a background or crop to fill, no upload.',
+      'Resize any image to a YouTube thumbnail 1280×720 (16:9) free in your browser. Under 2 MB, no upload, no signup.',
     keywords: [
       'resize image for youtube thumbnail',
       'youtube thumbnail size',
@@ -226,7 +248,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Shrink PNG files by re-encoding them in your browser — same pixels, smaller file, transparency kept.',
     seoTitle: 'Compress PNG Online Free — Reduce PNG File Size',
     seoDescription:
-      'Compress PNG images directly in your browser. Re-encodes the file to remove bloat while keeping every pixel and the transparency intact. No upload.',
+      'Compress PNG free in your browser — reduce PNG file size without losing transparency. No upload, no signup, no 5 MB limit.',
     keywords: [
       'compress png',
       'reduce png size',
@@ -248,7 +270,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Shrink JPG photos with a quality slider — smaller files for the web, with a live size comparison.',
     seoTitle: 'Compress JPG Online Free — Reduce JPG File Size',
     seoDescription:
-      'Compress JPG photos directly in your browser. Pick a quality level and watch the file size drop, with a before/after comparison. No upload.',
+      'Compress JPG free in your browser — reduce JPG file size with a quality slider. No upload, no signup, no 5 MB limit.',
     keywords: [
       'compress jpg',
       'reduce jpg size',
@@ -270,7 +292,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Write text on any photo — drag it into place, pick a font, size and colour, then download.',
     seoTitle: 'Add Text to Photo Online Free — Write on Pictures',
     seoDescription:
-      'Add text to any photo in your browser. Type your caption, drag it into place, choose a font, size and colour, then download as JPG or PNG. No upload.',
+      'Add text to a photo free in your browser — pick a font, size and colour, drag it into place. No signup, no watermark, no upload.',
     keywords: [
       'add text to photo',
       'write text on image',
@@ -289,9 +311,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Images',
     categorySlug: 'images',
     shortDesc: 'Split one photo into a 3×3, 3×2 or 3×1 grid for your Instagram feed — numbered in posting order.',
-    seoTitle: 'Instagram Grid Splitter — Split a Photo into 3×3 Tiles (Free)',
+    seoTitle: 'Instagram Grid Splitter — Split Photo into 3×3 Tiles',
     seoDescription:
-      'Split a photo into 9, 6 or 3 tiles for your Instagram grid in your browser. Tiles are numbered in posting order and download as a ZIP — no upload.',
+      'Split a photo into Instagram grid tiles free in your browser — 3×3, 1×3 carousel & more. Download as ZIP, post in reverse order.',
     keywords: [
       'instagram grid splitter',
       'split photo into grid',
@@ -313,7 +335,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Stamp your photos with a text or logo watermark — position, size and opacity, then download at full resolution.',
     seoTitle: 'Add Watermark to Photo Online Free — Text & Logo Watermark',
     seoDescription:
-      'Add a text or logo watermark to any photo in your browser. Pick a position, size and opacity, then download at full resolution as JPG, PNG or WebP.',
+      'Add a watermark to a photo free in your browser — text or logo, opacity, position or tiled. Batch supported. No upload, no signup.',
     keywords: [
       'add watermark to photo',
       'watermark image online',
@@ -333,9 +355,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Documents',
     categorySlug: 'documents',
     shortDesc: 'Combine and reorder JPG or PNG images into one clean, printable PDF.',
-    seoTitle: 'Images to PDF Converter — Combine JPG & PNG Offline',
+    seoTitle: 'JPG to PDF Converter — Free, Offline, No Upload',
     seoDescription:
-      'Turn multiple JPG or PNG images into a single ordered PDF in your browser. Choose A4, Letter, or fit-to-image with zero file uploads.',
+      'Convert JPG & PNG images to PDF free in your browser. Combine multiple photos into one PDF — no upload, no signup, no watermark.',
     keywords: [
       'images to pdf',
       'jpg to pdf',
@@ -357,7 +379,7 @@ export const TOOLS: ToolMeta[] = [
     shortDesc: 'Paste Markdown and save a clean, selectable-text PDF with tables and code blocks.',
     seoTitle: 'Markdown to PDF Converter — Clean Printable Documents',
     seoDescription:
-      'Convert Markdown to a clean, printable PDF or standalone HTML in your browser. Supports headings, tables, code blocks, and selectable text.',
+      'Convert Markdown to PDF free in your browser. Paste .md or ChatGPT text and download a clean, printable PDF — no upload, no signup.',
     keywords: [
       'markdown to pdf',
       'md to pdf',
@@ -378,9 +400,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Text & Security',
     categorySlug: 'text-security',
     shortDesc: 'Create a downloadable PNG or SVG QR code for a URL, text, or Wi-Fi network.',
-    seoTitle: 'QR Code Generator — Links, Text & Wi-Fi QR Codes',
+    seoTitle: 'Free QR Code Generator — No Signup, PNG & SVG',
     seoDescription:
-      'Generate crisp QR codes for URLs, plain text, or Wi-Fi credentials directly in your browser. Download SVG or PNG without tracking.',
+      'Free QR code generator for links, text & Wi-Fi. No signup, no expiry — download PNG or SVG, 100% in your browser.',
     keywords: [
       'qr code generator',
       'wifi qr code',
@@ -400,9 +422,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Text & Security',
     categorySlug: 'text-security',
     shortDesc: 'Generate cryptographic passwords and count, deduplicate, or transform text.',
-    seoTitle: 'Password Generator & Text Utilities — Cryptographic & Offline',
+    seoTitle: 'Free Password Generator — Strong & Random, No Signup',
     seoDescription:
-      'Generate strong random passwords using Web Crypto API and clean up text with word counters, case conversion, and duplicate line removal.',
+      'Generate strong, random passwords free — cryptographic & offline, nothing stored or sent. Custom length, symbols & passphrases.',
     keywords: [
       'password generator',
       'random password',
@@ -414,7 +436,29 @@ export const TOOLS: ToolMeta[] = [
     ],
     formats: ['Web Crypto', 'Word Count', 'Dedupe'],
     icon: 'lock',
-    related: ['qr-code', 'markdown-to-pdf', 'skill-review'],
+    related: ['qr-code', 'markdown-to-pdf', 'word-counter'],
+  },
+  {
+    slug: 'word-counter',
+    url: '/tools/word-counter/',
+    name: 'Word Counter',
+    category: 'Text & Security',
+    categorySlug: 'text-security',
+    shortDesc: 'Count words, characters, sentences and paragraphs as you type — live, free, private.',
+    seoTitle: 'Word Counter — Free Word & Character Counter Online',
+    seoDescription:
+      'Count words, characters, sentences and paragraphs free in your browser. Live as you type — no upload, no signup.',
+    keywords: [
+      'word counter',
+      'character counter',
+      'count words online',
+      'word count checker',
+      'free word counter',
+    ],
+    formats: ['Words', 'Characters', 'Reading time'],
+    icon: 'text',
+    isNew: true,
+    related: ['password-generator', 'qr-code', 'markdown-to-pdf'],
   },
   {
     slug: 'video',
@@ -423,9 +467,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Video',
     categorySlug: 'video',
     shortDesc: 'Compress, trim, convert video, or extract audio locally using FFmpeg in the browser.',
-    seoTitle: 'Browser Video Tools — Compress, Trim & Extract Audio Locally',
+    seoTitle: 'Compress Video Online Free — Trim & Extract Audio',
     seoDescription:
-      'Compress, trim, convert MP4/WebM video, or extract audio locally in your browser using FFmpeg.wasm. No uploads, up to 100 MB.',
+      'Compress, trim and extract audio from videos free in your browser. No upload, no signup, no watermark — your files never leave your device.',
     keywords: [
       'compress video in browser',
       'trim video online',
@@ -445,9 +489,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'AI',
     categorySlug: 'ai',
     shortDesc: 'Audit AI agent skills and SKILL.md bundles for prompt injection and suspicious code.',
-    seoTitle: 'AI Skill Review — Scan SKILL.md & Agent Bundles for Risks',
+    seoTitle: 'Claude Skill Security Scanner — Check Before Install',
     seoDescription:
-      'Inspect AI agent skills, SKILL.md files, ZIPs, and public GitHub repos for prompt injection, hidden payloads, and suspicious commands.',
+      'Scan any SKILL.md or agent bundle for prompt injection, hidden instructions, secrets and malware — free, in your browser, nothing uploaded.',
     keywords: [
       'skill review',
       'ai skill scanner',
@@ -467,9 +511,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'AI',
     categorySlug: 'ai',
     shortDesc: 'Tiny ONNX AI models that run in your browser — chat, speech-to-text, OCR, and translation.',
-    seoTitle: 'Micro Agents — Local In-Browser AI Chat, OCR & Speech-to-Text',
+    seoTitle: 'Free Local AI Chat in Your Browser — No Signup, No Upload',
     seoDescription:
-      'Run tiny open-source AI models directly in your browser via WebGPU and ONNX: local chat, Whisper speech-to-text, OCR, and translation.',
+      'Free in-browser AI chat, OCR and speech-to-text. Models run locally on your device — no signup, no upload, nothing leaves your browser.',
     keywords: [
       'browser ai',
       'local ai models',
@@ -490,9 +534,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Text',
     categorySlug: 'text',
     shortDesc: 'Turn plain text into bold, italic, script and more — copy-paste styles for your Instagram bio and captions.',
-    seoTitle: 'Instagram Fonts Generator — Bold, Italic & Fancy Text for Bio & Captions',
+    seoTitle: 'Free Instagram Fonts Generator — Copy & Paste',
     seoDescription:
-      'Generate fancy Instagram fonts in your browser: bold, italic, script, monospace and more. Copy-paste into your bio or captions — free, private, no upload.',
+      'Free Instagram fonts generator — type once, copy bold, italic, cursive & fancy text for your bio, name & captions. No signup, runs in your browser.',
     keywords: [
       'instagram fonts',
       'instagram fonts generator',
@@ -513,9 +557,9 @@ export const TOOLS: ToolMeta[] = [
     category: 'Text',
     categorySlug: 'text',
     shortDesc: 'Keep the blank lines in your Instagram captions — paste, copy, and the line breaks survive.',
-    seoTitle: 'Instagram Line Break Generator — Keep Blank Lines in Captions',
+    seoTitle: 'Instagram Line Break Generator — Caption Spacer',
     seoDescription:
-      'Stop Instagram from eating your caption line breaks. Paste your caption, copy it back with invisible line-break characters, and post it exactly as written.',
+      'Free Instagram line break generator: keep blank lines in captions & bios. Paste your caption, copy with invisible spacers — no signup.',
     keywords: [
       'instagram line break',
       'instagram line break generator',
