@@ -602,6 +602,14 @@ $('#reset').addEventListener('click', () => {
 if (!isWebCodecs) {
   capability.textContent = 'WebCodecs is unavailable. Use current Chrome or Edge; some actions may use the FFmpeg.wasm fallback if isolation and codecs are available.';
 }
+// Sub-pages (/tools/video/compress/ etc.) pre-select one operation through a
+// data-default-operation attribute on #tool-app and hide the operation picker.
+// The hub page has no attribute, so it keeps the full operation list.
+const defaultOperation = app.dataset.defaultOperation;
+if (defaultOperation && ['compress', 'trim', 'audio'].includes(defaultOperation)) {
+  operation.value = defaultOperation;
+  operation.closest('.field')?.classList.add('hide');
+}
 refreshControls();
 
 const drop=$('#drop');['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('is-dragover')}));drop.addEventListener('dragleave',ev=>{if(!drop.contains(ev.relatedTarget))drop.classList.remove('is-dragover')});drop.addEventListener('drop',ev=>{ev.preventDefault();drop.classList.remove('is-dragover');const fs=ev.dataTransfer.files;if(fs.length){input.files=fs;input.dispatchEvent(new Event('change',{bubbles:true}))}});document.querySelector('.file-row-change').onclick=()=>input.click();
