@@ -1,7 +1,29 @@
 ---
-import { TOOLS } from '../data/tools';
-const primaryTools = TOOLS.slice(0, 5);
-const secondaryTools = TOOLS.slice(5);
+import { TOOLS, TOOL_CATEGORIES } from '../data/tools';
+const popularImageAndSocial = [
+  'compress-image',
+  'resize-image',
+  'crop-image',
+  'heic-to-jpg',
+  'resize-instagram',
+  'instagram-fonts',
+  'watermark',
+]
+  .map((s) => TOOLS.find((t) => t.slug === s))
+  .filter(Boolean);
+
+const popularDocsVideoAi = [
+  'images-to-pdf',
+  'markdown-to-pdf',
+  'video',
+  'password-generator',
+  'word-counter',
+  'qr-code',
+  'skill-review',
+  'micro-agents',
+]
+  .map((s) => TOOLS.find((t) => t.slug === s))
+  .filter(Boolean);
 ---
 <footer class="site-footer">
   <div class="wrap footer-main">
@@ -10,28 +32,28 @@ const secondaryTools = TOOLS.slice(5);
         <span class="brand-mark" aria-hidden="true">✓</span>
         <span>calmer<span class="brand-light"> internet</span></span>
       </a>
-      <p>Small-batch browser utilities. A little less noise.<br/>Everything runs locally on your device.</p>
+      <p>Small-batch browser utilities. A little less noise.<br/>Your files stay on your device.</p>
     </div>
     <div class="footer-col">
-      <strong>Image &amp; Docs</strong>
-      {primaryTools.map((t) => <a href={t.url}>{t.name}</a>)}
+      <strong>Images &amp; Social</strong>
+      {popularImageAndSocial.map((t) => t && <a href={t.url}>{t.name}</a>)}
     </div>
     <div class="footer-col">
-      <strong>Security, Video &amp; AI</strong>
-      {secondaryTools.map((t) => <a href={t.url}>{t.name}</a>)}
+      <strong>Docs, Video &amp; Security</strong>
+      {popularDocsVideoAi.map((t) => t && <a href={t.url}>{t.name}</a>)}
     </div>
     <div class="footer-col">
-      <strong>Project</strong>
-      <a href="/tools/">All Tools Directory</a>
+      <strong>Categories &amp; Info</strong>
+      <a href="/tools/">All {TOOLS.length} Tools</a>
+      {TOOL_CATEGORIES.slice(0, 3).map((c) => <a href={`/tools/#${c.slug}`}>{c.name}</a>)}
       <a href="/about/">About</a>
       <a href="/privacy/">Privacy</a>
       <a href="/sitemap.xml">Sitemap</a>
-      <a href="/advertise/">Advertise</a>
       <a href="mailto:dazai0x13@gmail.com">Contact</a>
     </div>
   </div>
   <div class="wrap footer-bottom">
     <span>© 2026 Calmer Internet — Indie Web Utilities</span>
-    <span><i></i> Client-side · No cookies</span>
+    <span><i></i> Client-side · Cookieless</span>
   </div>
 </footer>

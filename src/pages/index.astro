@@ -75,7 +75,9 @@ const jsonLd = {
     <div class="filter-cats" role="group" aria-label="Filter by category">
       <button type="button" class="filter-btn is-active" data-cat="all">All ({TOOLS.length})</button>
       {TOOL_CATEGORIES.map((c) => (
-        <button type="button" class="filter-btn" data-cat={c.slug}>{c.name}</button>
+        <button type="button" class="filter-btn" data-cat={c.slug}>
+          {c.name} <span class="cat-count">{TOOLS.filter((t) => t.categorySlug === c.slug).length}</span>
+        </button>
       ))}
     </div>
   </div>
@@ -89,9 +91,9 @@ const jsonLd = {
     {TOOL_CATEGORIES.map((cat) => {
       const items = TOOLS.filter((t) => t.category === cat.name);
       return (
-        <div class="tool-group" data-group={cat.slug}>
+        <div class="tool-group" data-group={cat.slug} id={cat.slug}>
           <div class="tool-group-meta">
-            <span class="mono-idx">{cat.index}</span>
+            <span class="mono-idx">{cat.index} · {items.length} TOOLS</span>
             <h3>{cat.name}</h3>
             <p>{cat.blurb}</p>
           </div>

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { TOOLS, TOOL_ICONS, getRelatedTools, getToolBySlug } from '../data/tools';
+import { TOOLS, TOOL_CATEGORIES, TOOL_ICONS, getRelatedTools, getToolBySlug } from '../data/tools';
 
 interface FaqItem {
   q: string;
@@ -18,6 +18,7 @@ interface Props {
 
 const { slug = '', title, description, guide, steps, faqs = [] } = Astro.props;
 const tool = slug ? getToolBySlug(slug) : TOOLS.find((t) => t.name.toLowerCase() === title.toLowerCase());
+const siblingTools = tool ? TOOLS.filter((t) => t.categorySlug === tool.categorySlug) : TOOLS.slice(0, 6);
 const relatedTools = tool ? getRelatedTools(tool) : TOOLS.slice(0, 3);
 const siteUrl = Astro.site?.origin ?? 'https://calmer-internet.vercel.app';
 const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
@@ -32,8 +33,10 @@ const jsonLd: Record<string, unknown>[] = [
     '@type': 'WebApplication',
     name: title,
     url: pageUrl,
+    mainEntityOfPage: pageUrl,
     description: seoDescription,
     applicationCategory: 'UtilitiesApplication',
+    ...(tool ? { applicationSubCategory: tool.category } : {}),
     operatingSystem: 'Any (Web Browser)',
     browserRequirements: 'Requires JavaScript',
     isAccessibleForFree: true,
@@ -51,7 +54,17 @@ const jsonLd: Record<string, unknown>[] = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Tools', item: `${siteUrl}/tools/` },
-      { '@type': 'ListItem', position: 3, name: title, item: pageUrl },
+      ...(tool
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: tool.category,
+              item: `${siteUrl}/tools/#${tool.categorySlug}`,
+            },
+            { '@type': 'ListItem', position: 4, name: title, item: pageUrl },
+          ]
+        : [{ '@type': 'ListItem', position: 3, name: title, item: pageUrl }]),
     ],
   },
 ];
@@ -79,10 +92,10 @@ if (faqs.length > 0) {
   jsonLd={jsonLd}
 >
   <article class="tool-shell">
-    <nav class="tool-jump-bar" aria-label="Switch tool">
-      <a class="jump-index" href="/tools/">All Tools</a>
-      <div class="jump-links">
-        {TOOLS.map((t) => (
+    <nav class="tool-jump-bar" aria-label="Tool shortcuts">
+      <a class="jump-index" href="/tools/">All {TOOLS.length} Tools</a>
+      <div class="jump-links" aria-label={tool ? `More in ${tool.category}` : 'Popular tools'}>
+        {siblingTools.map((t) => (
           <a
             href={t.url}
             class:list={['jump-link', { active: tool?.slug === t.slug }]}
@@ -92,13 +105,42 @@ if (faqs.length > 0) {
           </a>
         ))}
       </div>
+      <details class="jump-drawer">
+        <summary class="jump-drawer-toggle">All categories ▾</summary>
+        <div class="jump-drawer-panel">
+          {TOOL_CATEGORIES.map((cat) => {
+            const catTools = TOOLS.filter((t) => t.categorySlug === cat.slug);
+            return (
+              <div class="jump-drawer-group">
+                <a class="jump-drawer-cat" href={`/tools/#${cat.slug}`}>
+                  <span class="mono-idx">{cat.index}</span> {cat.name}
+                </a>
+                <div class="jump-drawer-items">
+                  {catTools.map((t) => (
+                    <a
+                      href={t.url}
+                      class:list={['jump-drawer-item', { active: tool?.slug === t.slug }]}
+                    >
+                      {t.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </details>
     </nav>
 
     <div class="tool-intro">
       <div class="tool-kicker">
         <a href="/tools/">TOOLBOX</a>
         <span aria-hidden="true">/</span>
-        <span>{tool ? tool.category.toUpperCase() : 'BROWSER TOOL'}</span>
+        {tool ? (
+          <a href={`/tools/#${tool.categorySlug}`}>{tool.category.toUpperCase()}</a>
+        ) : (
+          <span>BROWSER TOOL</span>
+        )}
       </div>
       <h1>{title}</h1>
       <p class="promise">
@@ -136,8 +178,8 @@ if (faqs.length > 0) {
 
     <section class="related-section" aria-labelledby="related-heading">
       <div class="related-head">
-        <h2 id="related-heading">Jump to another tool</h2>
-        <a class="text-link" href="/tools/">View full directory →</a>
+        <h2 id="related-heading">Shortcuts to other tools</h2>
+        <a class="text-link" href="/tools/">All {TOOLS.length} tools →</a>
       </div>
       <div class="related-grid">
         {relatedTools.map((rel) => (
@@ -153,6 +195,16 @@ if (faqs.length > 0) {
           </a>
         ))}
       </div>
+      <nav class="related-cats" aria-label="Browse tool categories">
+        {TOOL_CATEGORIES.map((cat) => (
+          <a
+            href={`/tools/#${cat.slug}`}
+            class:list={['quick-chip', { active: tool?.categorySlug === cat.slug }]}
+          >
+            <span class="mono-idx">{cat.index}</span> {cat.name}
+          </a>
+        ))}
+      </nav>
     </section>
   </article>
 </BaseLayout>
