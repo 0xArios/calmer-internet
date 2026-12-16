@@ -2,14 +2,7 @@ export interface ToolMeta {
   slug: string;
   url: string;
   name: string;
-  category:
-    | 'Image Optimize & Convert'
-    | 'Image Resize & Edit'
-    | 'Social Media & Creator'
-    | 'Documents & PDF'
-    | 'Video & Audio'
-    | 'Text & Security'
-    | 'AI & Agents';
+  category: 'Images' | 'Documents' | 'Text & Security' | 'Video' | 'AI' | 'Text';
   categorySlug: string;
   shortDesc: string;
   seoTitle: string;
@@ -38,48 +31,12 @@ export interface ToolMeta {
 }
 
 export const TOOL_CATEGORIES = [
-  {
-    name: 'Image Optimize & Convert',
-    slug: 'optimize-convert',
-    index: '01',
-    blurb: 'Compress JPG, PNG, WebP, or convert HEIC and image formats without losing clarity.',
-  },
-  {
-    name: 'Image Resize & Edit',
-    slug: 'resize-edit',
-    index: '02',
-    blurb: 'Resize to exact pixels, crop frames or circles, rotate, and add text or watermarks.',
-  },
-  {
-    name: 'Social Media & Creator',
-    slug: 'social-creator',
-    index: '03',
-    blurb: 'Instagram & YouTube sizing, 3×3 grid splitting, bio fonts, and clean caption line breaks.',
-  },
-  {
-    name: 'Documents & PDF',
-    slug: 'documents',
-    index: '04',
-    blurb: 'Turn photos or Markdown notes into clean, printable PDFs without cloud converters.',
-  },
-  {
-    name: 'Video & Audio',
-    slug: 'video',
-    index: '05',
-    blurb: 'Local WebCodecs & FFmpeg.wasm video compression, trimming, and MP3/WAV extraction.',
-  },
-  {
-    name: 'Text & Security',
-    slug: 'text-security',
-    index: '06',
-    blurb: 'Cryptographic passwords & passphrases, word counting, and offline Wi-Fi/URL QR codes.',
-  },
-  {
-    name: 'AI & Agents',
-    slug: 'ai',
-    index: '07',
-    blurb: 'Prompt-injection skill auditing and tiny in-browser ONNX AI models.',
-  },
+  { name: 'Images', slug: 'images', index: '01', blurb: 'Lossless and lossy compression, exact resizing, format conversion, and framing.' },
+  { name: 'Documents', slug: 'documents', index: '02', blurb: 'Turn photos or Markdown notes into clean, printable PDFs without cloud converters.' },
+  { name: 'Text & Security', slug: 'text-security', index: '03', blurb: 'Offline QR codes for links and Wi-Fi, cryptographic passwords, and text cleanup.' },
+  { name: 'Video', slug: 'video', index: '04', blurb: 'Local WebAssembly video compression, trimming, and audio extraction.' },
+  { name: 'AI', slug: 'ai', index: '05', blurb: 'Prompt-injection skill auditing and tiny in-browser AI models.' },
+  { name: 'Text', slug: 'text', index: '06', blurb: 'Instagram-ready text tools — fancy fonts for bios and captions that keep their line breaks.' },
 ] as const;
 
 export const TOOLS: ToolMeta[] = [
@@ -87,8 +44,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'compress-image',
     url: '/tools/compress-image/',
     name: 'Compress Image',
-    category: 'Video & Audio',
-    categorySlug: 'video',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Make JPG, PNG, and WebP files lighter without losing the details that matter.',
     seoTitle: 'Compress Image Online Free — JPG, PNG & WebP Optimizer',
     seoDescription:
@@ -110,8 +67,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'resize-image',
     url: '/tools/resize-image/',
     name: 'Resize & Convert Image',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Set exact pixel dimensions or switch between JPG, PNG, and WebP in seconds.',
     seoTitle: 'Resize Image Online Free — By Pixels, % or KB',
     seoDescription:
@@ -132,8 +89,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'crop-image',
     url: '/tools/crop-image/',
     name: 'Crop Image',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Frame photos to 1:1 square, 4:3, 16:9, or custom ratios with keyboard and touch support.',
     seoTitle: 'Crop Image Online Free — Square, 4:3, 16:9 & Custom Frame',
     seoDescription:
@@ -154,8 +111,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'circle-crop',
     url: '/tools/circle-crop/',
     name: 'Circle Crop',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Cut a photo into a perfect circle with a transparent background for avatars and profile pictures.',
     seoTitle: 'Circle Crop Image Online — Transparent PNG Avatar Maker',
     seoDescription:
@@ -176,8 +133,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'rotate-flip',
     url: '/tools/rotate-flip/',
     name: 'Rotate & Flip Image',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Rotate photos 90° left or right and flip them horizontally or vertically, right in your browser.',
     seoTitle: 'Rotate & Flip Image Online — Free Photo Rotator',
     seoDescription:
@@ -198,8 +155,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'convert-image',
     url: '/tools/convert-image/',
     name: 'Image Format Converter',
-    category: 'Image Optimize & Convert',
-    categorySlug: 'optimize-convert',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Convert between JPG, PNG and WebP in one place — PNG to JPG, JPG to PNG, or anything to WebP.',
     seoTitle: 'PNG to JPG Converter — Free JPG, PNG & WebP Converter',
     seoDescription:
@@ -221,12 +178,12 @@ export const TOOLS: ToolMeta[] = [
     slug: 'heic-to-jpg',
     url: '/tools/heic-to-jpg/',
     name: 'HEIC to JPG',
-    category: 'Image Optimize & Convert',
-    categorySlug: 'optimize-convert',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Convert iPhone HEIC photos to JPG or PNG in your browser — batch, with a quality slider.',
-    seoTitle: 'HEIC to JPG Converter Online Free — iPhone Photos to JPG',
+    seoTitle: 'Batch HEIC to JPG Converter Online Free — iPhone Photos to JPG',
     seoDescription:
-      'Convert HEIC photos to JPG free in your browser. iPhone photos to JPG or PNG, no upload, no signup — your files never leave your device.',
+      'Batch convert HEIC photos to JPG free in your browser. iPhone photos to JPG or PNG, download all as ZIP, no upload, no signup — your files never leave your device.',
     keywords: [
       'heic to jpg',
       'heic to jpg converter online free',
@@ -243,8 +200,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'resize-instagram',
     url: '/tools/resize-instagram/',
     name: 'Resize for Instagram',
-    category: 'Social Media & Creator',
-    categorySlug: 'social-creator',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Resize photos for Instagram posts, portraits, stories and reels — 1:1, 4:5, 9:16 and landscape, ready to upload.',
     seoTitle: 'Resize Image for Instagram Free — Post, Story, Reel',
     seoDescription:
@@ -265,8 +222,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'resize-youtube-thumbnail',
     url: '/tools/resize-youtube-thumbnail/',
     name: 'Resize for YouTube Thumbnail',
-    category: 'Social Media & Creator',
-    categorySlug: 'social-creator',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Resize any image to the perfect YouTube thumbnail size — 1280×720, 16:9, ready to upload.',
     seoTitle: 'Resize Image for YouTube Thumbnail — 1280×720 (16:9)',
     seoDescription:
@@ -286,8 +243,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'compress-png',
     url: '/tools/compress-png/',
     name: 'Compress PNG',
-    category: 'Image Optimize & Convert',
-    categorySlug: 'optimize-convert',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Shrink PNG files by re-encoding them in your browser — same pixels, smaller file, transparency kept.',
     seoTitle: 'Compress PNG Online Free — Reduce PNG File Size',
     seoDescription:
@@ -308,8 +265,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'compress-jpg',
     url: '/tools/compress-jpg/',
     name: 'Compress JPG',
-    category: 'Image Optimize & Convert',
-    categorySlug: 'optimize-convert',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Shrink JPG photos with a quality slider — smaller files for the web, with a live size comparison.',
     seoTitle: 'Compress JPG Online Free — Reduce JPG File Size',
     seoDescription:
@@ -330,8 +287,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'add-text-to-photo',
     url: '/tools/add-text-to-photo/',
     name: 'Add Text to Photo',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Write text on any photo — drag it into place, pick a font, size and colour, then download.',
     seoTitle: 'Add Text to Photo Online Free — Write on Pictures',
     seoDescription:
@@ -351,8 +308,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'grid-splitter',
     url: '/tools/grid-splitter/',
     name: 'Grid Splitter',
-    category: 'Social Media & Creator',
-    categorySlug: 'social-creator',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Split one photo into a 3×3, 3×2 or 3×1 grid for your Instagram feed — numbered in posting order.',
     seoTitle: 'Instagram Grid Splitter — Split Photo into 3×3 Tiles',
     seoDescription:
@@ -373,8 +330,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'watermark',
     url: '/tools/watermark/',
     name: 'Watermark',
-    category: 'Image Resize & Edit',
-    categorySlug: 'resize-edit',
+    category: 'Images',
+    categorySlug: 'images',
     shortDesc: 'Stamp your photos with a text or logo watermark — position, size and opacity, then download at full resolution.',
     seoTitle: 'Add Watermark to Photo Online Free — Text & Logo Watermark',
     seoDescription:
@@ -395,7 +352,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'images-to-pdf',
     url: '/tools/images-to-pdf/',
     name: 'Images to PDF',
-    category: 'Documents & PDF',
+    category: 'Documents',
     categorySlug: 'documents',
     shortDesc: 'Combine and reorder JPG or PNG images into one clean, printable PDF.',
     seoTitle: 'JPG to PDF Converter — Free, Offline, No Upload',
@@ -417,7 +374,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'markdown-to-pdf',
     url: '/tools/markdown-to-pdf/',
     name: 'Markdown to PDF',
-    category: 'Documents & PDF',
+    category: 'Documents',
     categorySlug: 'documents',
     shortDesc: 'Paste Markdown and save a clean, selectable-text PDF with tables and code blocks.',
     seoTitle: 'Markdown to PDF Converter — Clean Printable Documents',
@@ -529,7 +486,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'video-compress',
     url: '/tools/video/compress/',
     name: 'Compress Video',
-    category: 'Video & Audio',
+    category: 'Video',
     categorySlug: 'video',
     shortDesc: 'Shrink MP4 & WebM videos smaller in your browser — no upload, no watermark.',
     seoTitle: 'Compress Video Online Free — No Upload, No Watermark',
@@ -551,7 +508,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'video-trim',
     url: '/tools/video/trim/',
     name: 'Trim Video',
-    category: 'Video & Audio',
+    category: 'Video',
     categorySlug: 'video',
     shortDesc: 'Cut MP4 & WebM videos to the exact seconds, right in your browser.',
     seoTitle: 'Trim Video Online Free — Cut MP4 in Your Browser',
@@ -572,7 +529,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'video-extract-audio',
     url: '/tools/video/extract-audio/',
     name: 'Extract Audio',
-    category: 'Video & Audio',
+    category: 'Video',
     categorySlug: 'video',
     shortDesc: 'Pull the audio out of any video as MP3 or WAV, locally in your browser.',
     seoTitle: 'Extract Audio from Video — Free Video to MP3',
@@ -593,7 +550,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'skill-review',
     url: '/tools/skill-review/',
     name: 'Skill Review',
-    category: 'AI & Agents',
+    category: 'AI',
     categorySlug: 'ai',
     shortDesc: 'Audit AI agent skills and SKILL.md bundles for prompt injection and suspicious code.',
     seoTitle: 'Claude Skill Security Scanner — Check Before Install',
@@ -615,7 +572,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'micro-agents',
     url: '/tools/micro-agents/',
     name: 'Micro Agents',
-    category: 'AI & Agents',
+    category: 'AI',
     categorySlug: 'ai',
     shortDesc: 'Tiny ONNX AI models that run in your browser — chat, speech-to-text, OCR, and translation.',
     seoTitle: 'Free Local AI Chat in Your Browser — No Signup, No Upload',
@@ -638,8 +595,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'instagram-fonts',
     url: '/tools/instagram-fonts/',
     name: 'Instagram Fonts',
-    category: 'Social Media & Creator',
-    categorySlug: 'social-creator',
+    category: 'Text',
+    categorySlug: 'text',
     shortDesc: 'Turn plain text into bold, italic, script and more — copy-paste styles for your Instagram bio and captions.',
     seoTitle: 'Free Instagram Fonts Generator — Copy & Paste',
     seoDescription:
@@ -661,8 +618,8 @@ export const TOOLS: ToolMeta[] = [
     slug: 'instagram-line-breaks',
     url: '/tools/instagram-line-breaks/',
     name: 'Instagram Line Breaks',
-    category: 'Social Media & Creator',
-    categorySlug: 'social-creator',
+    category: 'Text',
+    categorySlug: 'text',
     shortDesc: 'Keep the blank lines in your Instagram captions — paste, copy, and the line breaks survive.',
     seoTitle: 'Instagram Line Break Generator — Caption Spacer',
     seoDescription:
