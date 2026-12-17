@@ -1,0 +1,24 @@
+name: Calmer Skill Scanner
+description: Scan an AI agent skill (SKILL.md package) for prompt injection, hidden text, secret access and exfiltration patterns. Fails the build at or above the chosen verdict.
+inputs:
+  path:
+    description: Skill directory, .zip/.skill file, or GitHub URL to scan
+    required: false
+    default: .
+  format:
+    description: Report format — text, json, md or sarif
+    required: false
+    default: text
+  fail-on:
+    description: Verdict level that fails the build — blocked, high, review or never
+    required: false
+    default: high
+runs:
+  using: composite
+  steps:
+    - name: Install scanner dependencies
+      shell: bash
+      run: npm install --prefix "$GITHUB_ACTION_PATH" --omit=dev --no-audit --no-fund --loglevel=error
+    - name: Scan skill
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/bin/cli.js" "${{ inputs.path }}" --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}"
