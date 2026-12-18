@@ -1,0 +1,2342 @@
+{
+ "layers": [
+  {
+   "height": 140,
+   "id": "user",
+   "label": "User space",
+   "y": 30
+  },
+  {
+   "height": 90,
+   "id": "syscall",
+   "label": "System call interface",
+   "y": 205
+  },
+  {
+   "height": 365,
+   "id": "kernel",
+   "label": "Kernel subsystems",
+   "y": 310
+  },
+  {
+   "height": 115,
+   "id": "arch-drivers",
+   "label": "Architecture & drivers",
+   "y": 690
+  },
+  {
+   "height": 130,
+   "id": "hardware",
+   "label": "Hardware",
+   "y": 820
+  }
+ ],
+ "nodes": [
+  {
+   "attack": {
+    "bugClasses": [
+     "Confused-deputy errors in privileged helpers that trust user input",
+     "Unsafe parsing of untrusted files or network data",
+     "Missing permission checks before acting for another user",
+     "Keeping more privileges or capabilities than the task needs"
+    ],
+    "entryPoints": [
+     "Any local user can run applications and give them files, arguments, and environment variables as input.",
+     "Remote input often reaches the kernel indirectly, after an application parses network or file data.",
+     "Privileged helper applications are a confused-deputy surface: a normal user asks, and the helper acts with extra rights."
+    ],
+    "impact": "A bug in a normal application usually harms only that user, but a bug in a privileged helper can lead to privilege escalation, meaning an attacker gains rights they should not have.",
+    "mitigations": [
+     "Run applications with the least privilege possible and drop unneeded capabilities, which are small pieces of root power.",
+     "Use seccomp filters to limit which system calls an application may make.",
+     "Set no_new_privs so child programs cannot gain new privileges through setuid files.",
+     "Keep privileged helpers small, validate all input, and avoid running parsers with extra rights."
+    ],
+    "risk": {
+     "justification": "Applications are the main entry point, but most run with only one user's rights.",
+     "level": "Medium"
+    }
+   },
+   "id": "applications",
+   "keywords": [
+    "applications",
+    "execve",
+    "openat",
+    "read",
+    "write",
+    "process",
+    "user space",
+    "unprivileged"
+   ],
+   "layer": "user",
+   "learn": {
+    "interfaces": [
+     "execve",
+     "clone",
+     "openat",
+     "read",
+     "write",
+     "exit_group"
+    ],
+    "learnNext": [
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     },
+     {
+      "label": "Kernel process documentation",
+      "url": "https://docs.kernel.org/process/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "fs/exec.c",
+     "kernel/fork.c",
+     "kernel/sys.c"
+    ],
+    "what": [
+     "An application runs in user space, which means it has limited rights and cannot touch hardware directly.",
+     "When an application needs something protected, it makes a system call, a controlled request to the kernel.",
+     "The kernel starts programs through the execve path and creates new processes, which are running program instances.",
+     "Most applications run with only the rights of the user who started them.",
+     "A few helper programs run with extra rights, so they must check every request from normal users very carefully."
+    ]
+   },
+   "name": "Applications",
+   "references": [
+    {
+     "label": "Userspace API",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    },
+    {
+     "label": "Kernel process documentation",
+     "url": "https://docs.kernel.org/process/index.html"
+    }
+   ],
+   "summary": "Applications are the programs people run, and they ask the kernel for files, memory, network access, and other services.",
+   "x": 300,
+   "y": 105
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Command injection when untrusted text becomes part of a shell command",
+     "Unsafe PATH search, where a program is found in a user-writable directory first",
+     "Race conditions on temporary files used by scripts",
+     "Terminal escape handling errors in terminal emulators"
+    ],
+    "entryPoints": [
+     "A local user controls shell input directly, including scripts, arguments, and environment variables.",
+     "Services that build shell commands from remote input pass attacker-controlled text to the shell.",
+     "Privileged scripts are a confused-deputy surface when normal users can influence their input or search paths."
+    ],
+    "impact": "Shell bugs usually stay inside one user's account, but injection into a privileged script can give an attacker the rights of that script's owner, often root.",
+    "mitigations": [
+     "Avoid shell commands in privileged services; call programs directly with fixed argument lists.",
+     "Use a safe, fixed PATH and absolute program paths in privileged scripts.",
+     "Do not make shell scripts setuid, and drop privileges before handling user input.",
+     "Apply seccomp and no_new_privs to services that start child programs."
+    ],
+    "risk": {
+     "justification": "The shell is powerful, but it normally runs with only the user's own rights.",
+     "level": "Medium"
+    }
+   },
+   "id": "shell",
+   "keywords": [
+    "shell",
+    "execve",
+    "clone",
+    "pipe2",
+    "dup2",
+    "terminal",
+    "command",
+    "script"
+   ],
+   "layer": "user",
+   "learn": {
+    "interfaces": [
+     "execve",
+     "clone",
+     "pipe2",
+     "dup2",
+     "wait4",
+     "ioctl"
+    ],
+    "learnNext": [
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     },
+     {
+      "label": "Kernel process documentation",
+      "url": "https://docs.kernel.org/process/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "fs/exec.c",
+     "fs/pipe.c",
+     "drivers/tty/"
+    ],
+    "what": [
+     "A shell such as bash is a normal user-space program, not part of the kernel.",
+     "It reads a command, creates a child process, and uses execve to run the requested program.",
+     "Pipes connect the output of one program to the input of another; the kernel moves the data between them.",
+     "The shell also manages jobs, signals, and the terminal, which is the text window a person types into.",
+     "The kernel side of this work lives in program loading, pipes, and terminal drivers."
+    ]
+   },
+   "name": "Shell",
+   "references": [
+    {
+     "label": "Userspace API",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    },
+    {
+     "label": "Kernel process documentation",
+     "url": "https://docs.kernel.org/process/index.html"
+    }
+   ],
+   "summary": "The shell reads commands from a person or a script and starts other programs for them.",
+   "x": 620,
+   "y": 105
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Buffer overflows in string and memory functions used with untrusted lengths",
+     "Allocator metadata corruption after a heap overflow in the application",
+     "Unsafe handling of environment variables in privileged programs",
+     "Format-string errors in applications that pass user text as a format"
+    ],
+    "entryPoints": [
+     "Almost every program links libc, so attacker-controlled data often flows through its string and memory functions.",
+     "Environment variables and loader settings reach libc and the dynamic linker at program start.",
+     "Privileged setuid programs are sensitive because libc starts them before the program can check anything."
+    ],
+    "impact": "A libc-related bug usually compromises only the affected program, but in a setuid program it can become privilege escalation to the file owner's rights.",
+    "mitigations": [
+     "Build programs with FORTIFY_SOURCE, stack canaries, PIE, and full RELRO hardening.",
+     "Rely on the linker's secure-execution mode, which ignores dangerous environment settings for setuid programs.",
+     "Set no_new_privs and drop capabilities in services that do not need extra rights.",
+     "Keep libc updated, because one library fix protects many programs at once."
+    ],
+    "risk": {
+     "justification": "libc is everywhere, but it runs inside each program's own privilege boundary.",
+     "level": "Medium"
+    }
+   },
+   "id": "libc",
+   "keywords": [
+    "libc",
+    "glibc",
+    "musl",
+    "malloc",
+    "mmap",
+    "futex",
+    "wrapper",
+    "syscall"
+   ],
+   "layer": "user",
+   "learn": {
+    "interfaces": [
+     "syscall",
+     "mmap",
+     "brk",
+     "futex",
+     "openat",
+     "clone"
+    ],
+    "learnNext": [
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     },
+     {
+      "label": "Core API",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/sys.c",
+     "arch/x86/entry/",
+     "include/uapi/asm-generic/unistd.h"
+    ],
+    "what": [
+     "libc provides everyday functions such as printing, string handling, and memory allocation for C programs.",
+     "Many libc functions are thin wrappers: they prepare arguments and then make a system call into the kernel.",
+     "The malloc family manages heap memory inside the process and asks the kernel for more with mmap or brk.",
+     "Thread support in libc uses the futex system call to wait and wake threads efficiently.",
+     "The kernel side of this interface is the system call table and the entry code that receives each call."
+    ]
+   },
+   "name": "libc (C library)",
+   "references": [
+    {
+     "label": "Userspace API",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    },
+    {
+     "label": "Core API",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    }
+   ],
+   "summary": "libc is the standard C library that gives programs common functions and wraps most system calls.",
+   "x": 940,
+   "y": 105
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Missing or wrong checks when copying data from user memory",
+     "Integer overflow in size calculations before allocation or copying",
+     "Double-fetch races, where user data changes between two kernel reads",
+     "Missing capability or permission checks on a sensitive operation"
+    ],
+    "entryPoints": [
+     "Any unprivileged local process can call almost every system call with chosen arguments.",
+     "Arguments include pointers, lengths, flags, and file descriptors, all controlled by the caller.",
+     "Container workloads reach the same interface, so it is also the container escape boundary."
+    ],
+    "impact": "This is the main privilege boundary: a serious bug here can turn an unprivileged local user into root, or let a container escape to the host.",
+    "mitigations": [
+     "Enable CONFIG_SECCOMP and CONFIG_SECCOMP_FILTER so programs can restrict their own calls.",
+     "Enable CONFIG_HARDENED_USERCOPY to catch bad copies between kernel and user memory.",
+     "Enable CONFIG_FORTIFY_SOURCE for extra checks on common memory functions.",
+     "Run containers and services with seccomp profiles and dropped capabilities."
+    ],
+    "risk": {
+     "justification": "Every unprivileged process reaches this boundary, and failures cross it directly.",
+     "level": "High"
+    }
+   },
+   "id": "syscall-interface",
+   "keywords": [
+    "syscall",
+    "entry",
+    "copy_from_user",
+    "seccomp",
+    "ioctl",
+    "openat",
+    "trap",
+    "boundary"
+   ],
+   "layer": "syscall",
+   "learn": {
+    "interfaces": [
+     "openat",
+     "read",
+     "write",
+     "ioctl",
+     "mmap",
+     "clone"
+    ],
+    "learnNext": [
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     },
+     {
+      "label": "Core API",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Kernel process documentation",
+      "url": "https://docs.kernel.org/process/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/sys.c",
+     "arch/x86/entry/",
+     "include/linux/syscalls.h",
+     "kernel/seccomp.c"
+    ],
+    "what": [
+     "A system call switches the CPU from user mode to kernel mode in a controlled way.",
+     "Each call has a number, arguments, and a return value or an error code.",
+     "Pointers from user space are never trusted directly; the kernel copies data with helpers such as copy_from_user.",
+     "Some calls, especially ioctl, act like a second, device-specific interface with many sub-commands.",
+     "Seccomp lets a program install a filter that blocks system calls it should never need."
+    ]
+   },
+   "name": "System call interface",
+   "references": [
+    {
+     "label": "Userspace API",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "The system call interface is the controlled doorway where user programs ask the kernel to do protected work.",
+   "x": 620,
+   "y": 250
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Race conditions when tasks sleep, wake, migrate, or exit at the same time",
+     "Reference-count errors that free a task while another CPU still uses it",
+     "Starvation or priority inversion that blocks important work",
+     "Timing side channels that leak information about other tasks"
+    ],
+    "entryPoints": [
+     "Unprivileged users can create many tasks and threads and control how they sleep and wake.",
+     "Users can request scheduling priorities and CPU affinity within limits the kernel checks.",
+     "Futex wait and wake operations let user programs drive complex task state changes."
+    ],
+    "impact": "Most scheduler bugs cause denial of service, meaning the system becomes slow or unusable, but memory-safety bugs here can also lead to privilege escalation.",
+    "mitigations": [
+     "Use cgroup CPU limits so one user or container cannot take all CPU time.",
+     "Set per-user process limits such as RLIMIT_NPROC to slow fork-based exhaustion.",
+     "Keep CONFIG_RT_GROUP_SCHED enabled so real-time tasks stay inside group limits.",
+     "Keep the kernel updated and use CPU isolation settings only with a clear plan."
+    ],
+    "risk": {
+     "justification": "It is reachable by all users, but the common impact is denial of service.",
+     "level": "Medium"
+    }
+   },
+   "id": "scheduler",
+   "keywords": [
+    "scheduler",
+    "task",
+    "runqueue",
+    "sched_setscheduler",
+    "sched_yield",
+    "nice",
+    "futex",
+    "cpu"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "sched_setscheduler",
+     "sched_setaffinity",
+     "sched_yield",
+     "nice",
+     "clone",
+     "futex"
+    ],
+    "learnNext": [
+     {
+      "label": "Scheduler documentation",
+      "url": "https://docs.kernel.org/scheduler/index.html"
+     },
+     {
+      "label": "Kernel process documentation",
+      "url": "https://docs.kernel.org/process/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/sched/",
+     "kernel/sched/core.c",
+     "kernel/sched/fair.c"
+    ],
+    "what": [
+     "A task is the kernel's unit of work, covering both processes and threads.",
+     "Each CPU has a runqueue, the list of tasks ready to run on it.",
+     "The normal scheduling class shares CPU time fairly, while real-time classes run urgent tasks first.",
+     "Tasks sleep when they wait for data and wake up when the data is ready.",
+     "Load balancing moves tasks between CPUs so no CPU sits idle while another is overloaded."
+    ]
+   },
+   "name": "Scheduler",
+   "references": [
+    {
+     "label": "Scheduler documentation",
+     "url": "https://docs.kernel.org/scheduler/index.html"
+    },
+    {
+     "label": "Kernel process documentation",
+     "url": "https://docs.kernel.org/process/index.html"
+    }
+   ],
+   "summary": "The scheduler decides which task runs on each CPU and for how long.",
+   "x": 170,
+   "y": 365
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Use-after-free, where memory is used after it was released",
+     "Integer overflow in size or page-count calculations",
+     "Race conditions between page faults, unmapping, and reclaim",
+     "Missing checks that let user pages alias kernel memory"
+    ],
+    "entryPoints": [
+     "Any process can create, resize, protect, and unmap memory regions with chosen sizes and flags.",
+     "Page faults let user timing control when kernel memory code runs.",
+     "Shared memory and file mappings let several processes touch the same pages at once."
+    ],
+    "impact": "Memory bugs are among the most serious: they can leak kernel data, corrupt other processes, or give an unprivileged user full root control.",
+    "mitigations": [
+     "Enable CONFIG_HARDENED_USERCOPY and CONFIG_STRICT_KERNEL_RWX for stricter memory rules.",
+     "Enable CONFIG_RANDOMIZE_BASE so kernel addresses are harder to predict.",
+     "Enable CONFIG_SLAB_FREELIST_HARDENED and CONFIG_INIT_ON_ALLOC_DEFAULT_ON to reduce allocator abuse and data leaks.",
+     "Use cgroup memory limits so one workload cannot exhaust all RAM."
+    ],
+    "risk": {
+     "justification": "It is reachable by every process and its bugs often break isolation completely.",
+     "level": "High"
+    }
+   },
+   "id": "memory-management",
+   "keywords": [
+    "memory",
+    "page",
+    "mmap",
+    "mprotect",
+    "page fault",
+    "oom",
+    "virtual memory",
+    "madvise"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "mmap",
+     "mprotect",
+     "brk",
+     "madvise",
+     "mlock",
+     "munmap"
+    ],
+    "learnNext": [
+     {
+      "label": "Memory management documentation",
+      "url": "https://docs.kernel.org/mm/index.html"
+     },
+     {
+      "label": "Core API",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "mm/",
+     "mm/mmap.c",
+     "mm/memory.c",
+     "mm/page_alloc.c"
+    ],
+    "what": [
+     "Virtual memory gives each process a private address space, separate from other processes.",
+     "Memory is managed in pages, small fixed-size blocks that the hardware maps to physical RAM.",
+     "A page fault happens when a process touches a page that is not ready yet, and the kernel fixes it up.",
+     "mmap maps files or anonymous memory into an address space; mprotect changes read, write, and execute rights.",
+     "When RAM runs out, reclaim frees cached pages and the OOM killer may end a process to recover."
+    ]
+   },
+   "name": "Memory management (mm)",
+   "references": [
+    {
+     "label": "Memory management documentation",
+     "url": "https://docs.kernel.org/mm/index.html"
+    },
+    {
+     "label": "Core API",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    }
+   ],
+   "summary": "Memory management gives each process its own virtual memory and decides which physical pages back it.",
+   "x": 460,
+   "y": 365
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Symlink and pathname race conditions, a form of time-of-check to time-of-use error",
+     "Missing permission checks in a filesystem or special-file operation",
+     "Reference-count and use-after-free errors on inodes and dentries",
+     "Parser bugs in filesystem drivers reading untrusted on-disk structures"
+    ],
+    "entryPoints": [
+     "Any local user opens, creates, renames, and deletes files with paths they control.",
+     "Symbolic links and races between lookup and use are controlled by whoever owns the directories.",
+     "Crafted filesystem images reach filesystem parsers when they are mounted or checked."
+    ],
+    "impact": "VFS and filesystem bugs can expose or overwrite files outside a user's rights, and serious ones can lead to privilege escalation or container escape.",
+    "mitigations": [
+     "Mount untrusted filesystems with nosuid, nodev, and noexec options.",
+     "Keep fs.protected_symlinks and related sysctls enabled to limit symlink races in shared directories.",
+     "Enable CONFIG_SECURITY_LANDLOCK so programs can restrict their own file access.",
+     "Enable CONFIG_HARDENED_USERCOPY and keep filesystem drivers updated."
+    ],
+    "risk": {
+     "justification": "File access is universal, path handling is subtle, and many filesystems plug in here.",
+     "level": "High"
+    }
+   },
+   "id": "vfs",
+   "keywords": [
+    "vfs",
+    "file",
+    "inode",
+    "dentry",
+    "openat",
+    "pathname",
+    "mount",
+    "statx"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "openat",
+     "read",
+     "write",
+     "statx",
+     "mount",
+     "unlinkat"
+    ],
+    "learnNext": [
+     {
+      "label": "Virtual filesystem documentation",
+      "url": "https://docs.kernel.org/filesystems/vfs.html"
+     },
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "fs/",
+     "fs/namei.c",
+     "fs/open.c",
+     "fs/read_write.c"
+    ],
+    "what": [
+     "The VFS defines common objects: files, inodes for file metadata, and dentries for names in directories.",
+     "Path lookup walks each part of a pathname and checks permissions along the way.",
+     "Each real filesystem, such as ext4 or tmpfs, plugs into the VFS with its own operations.",
+     "Mounting attaches a filesystem at a directory so its files appear in the tree.",
+     "Special files in /dev and /proc also go through the VFS, even though they are not on a disk."
+    ]
+   },
+   "name": "Virtual filesystem (VFS)",
+   "references": [
+    {
+     "label": "Virtual filesystem documentation",
+     "url": "https://docs.kernel.org/filesystems/vfs.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "The VFS is the common layer behind all filesystems, so programs use one file API for every disk and device.",
+   "x": 750,
+   "y": 365
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Out-of-bounds reads or writes while parsing packet headers and options",
+     "Use-after-free in socket creation, shutdown, and teardown races",
+     "Integer overflow in length fields from packets or socket options",
+     "Missing permission checks on netlink configuration operations"
+    ],
+    "entryPoints": [
+     "Remote machines send packets that the kernel parses before any user logs in.",
+     "Local unprivileged users create sockets and set many socket options.",
+     "Netlink messages from local processes and containers configure kernel networking state."
+    ],
+    "impact": "Network bugs can be reachable remotely for denial of service, and local socket bugs are a common path to privilege escalation or container escape.",
+    "mitigations": [
+     "Use firewall rules to drop traffic for services and protocols you do not need.",
+     "Enable CONFIG_NET_NS so containers get isolated networking, and drop CAP_NET_ADMIN inside them.",
+     "Enable CONFIG_BPF_UNPRIV_DEFAULT_OFF to keep unprivileged eBPF off by default.",
+     "Build out or block unused protocol modules and keep the kernel updated."
+    ],
+    "risk": {
+     "justification": "It parses both remote packets and complex local socket requests.",
+     "level": "High"
+    }
+   },
+   "id": "network-stack",
+   "keywords": [
+    "network",
+    "socket",
+    "tcp",
+    "udp",
+    "packet",
+    "netlink",
+    "sendmsg",
+    "firewall"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "socket",
+     "bind",
+     "connect",
+     "sendmsg",
+     "recvmsg",
+     "setsockopt"
+    ],
+    "learnNext": [
+     {
+      "label": "Networking documentation",
+      "url": "https://docs.kernel.org/networking/index.html"
+     },
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "net/",
+     "net/core/",
+     "net/ipv4/",
+     "net/netfilter/"
+    ],
+    "what": [
+     "Programs use sockets, endpoints for network communication, to send and receive data.",
+     "Incoming packets travel up through device drivers, IP, and then TCP or UDP to the right socket.",
+     "Netlink is a socket-based channel for configuring networking, such as addresses and routes.",
+     "Netfilter hooks let firewall rules inspect, accept, or drop packets inside the stack.",
+     "Network namespaces give containers their own interfaces, addresses, and routing tables."
+    ]
+   },
+   "name": "Network stack",
+   "references": [
+    {
+     "label": "Networking documentation",
+     "url": "https://docs.kernel.org/networking/index.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "The network stack moves packets between programs and the network using protocols such as TCP, UDP, and IP.",
+   "x": 1040,
+   "y": 365
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Race conditions between asynchronous completion and buffer reuse",
+     "Use-after-free of request or buffer structures during cancellation",
+     "Missing bounds checks in device ioctl handling",
+     "Integer overflow in sector counts or transfer sizes"
+    ],
+    "entryPoints": [
+     "Local users drive block I/O through normal file reads and writes.",
+     "Users with device-node permission can send device-specific ioctl commands directly.",
+     "io_uring lets unprivileged programs submit complex asynchronous operations, and crafted disk images reach drivers on attach."
+    ],
+    "impact": "Block-layer bugs can corrupt data, leak memory contents into files, or in serious cases give an unprivileged user root control.",
+    "mitigations": [
+     "Keep block device nodes readable only by the users and groups that truly need them.",
+     "Restrict io_uring with the kernel.io_uring_disabled sysctl where it is not needed.",
+     "Enable CONFIG_HARDENED_USERCOPY and use seccomp to limit device ioctl access in services.",
+     "Treat untrusted disk images as hostile input and attach them only in isolated environments."
+    ],
+    "risk": {
+     "justification": "Direct device access is usually restricted, but async I/O widens the local surface.",
+     "level": "Medium"
+    }
+   },
+   "id": "block-layer",
+   "keywords": [
+    "block device",
+    "bio",
+    "request queue",
+    "blk-mq",
+    "io_uring",
+    "direct io",
+    "ioctl",
+    "fsync"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "read",
+     "write",
+     "ioctl",
+     "io_uring_setup",
+     "io_uring_enter",
+     "fsync"
+    ],
+    "learnNext": [
+     {
+      "label": "Block layer documentation",
+      "url": "https://docs.kernel.org/block/index.html"
+     },
+     {
+      "label": "Core API",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "block/",
+     "block/blk-core.c",
+     "drivers/block/",
+     "fs/io_uring.c"
+    ],
+    "what": [
+     "A block device stores data in fixed-size blocks, like a disk or SSD.",
+     "Filesystems send read and write requests to the block layer as bio structures describing the data.",
+     "blk-mq spreads requests over several queues so fast devices are not slowed by one lock.",
+     "I/O schedulers can reorder requests to make disk access more efficient and fair.",
+     "io_uring lets programs submit many I/O operations asynchronously, meaning without waiting for each one."
+    ]
+   },
+   "name": "Block layer",
+   "references": [
+    {
+     "label": "Block layer documentation",
+     "url": "https://docs.kernel.org/block/index.html"
+    },
+    {
+     "label": "Core API",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    }
+   ],
+   "summary": "The block layer queues and schedules reads and writes to disks and other block devices.",
+   "x": 170,
+   "y": 465
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Race and double-fetch errors on data in shared memory",
+     "Missing permission checks on IPC objects and local sockets",
+     "Use-after-free in pipe and futex wakeup paths",
+     "Information leaks through uninitialized shared memory or message buffers"
+    ],
+    "entryPoints": [
+     "Any local process can create pipes, sockets, shared memory, and message queues.",
+     "Privileged services often accept requests over local sockets from unprivileged clients.",
+     "Shared memory contents can change at any moment, including while the other side reads them."
+    ],
+    "impact": "IPC flaws can leak data between processes, and when a privileged service trusts IPC input too much, they can lead to privilege escalation.",
+    "mitigations": [
+     "Enable CONFIG_IPC_NS so containers get private IPC objects.",
+     "Check peer credentials with SO_PEERCRED before trusting a local socket client.",
+     "Enable CONFIG_INIT_ON_ALLOC_DEFAULT_ON to reduce leaks from uninitialized memory.",
+     "Set strict permissions on shared memory segments and message queues, and remove them when done."
+    ],
+    "risk": {
+     "justification": "IPC is local-only, but privileged services make it a trust boundary.",
+     "level": "Medium"
+    }
+   },
+   "id": "ipc",
+   "keywords": [
+    "ipc",
+    "pipe2",
+    "socketpair",
+    "shared memory",
+    "futex",
+    "signal",
+    "message queue",
+    "shmget"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "pipe2",
+     "socketpair",
+     "shmget",
+     "msgget",
+     "futex",
+     "kill"
+    ],
+    "learnNext": [
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     },
+     {
+      "label": "Core API",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "ipc/",
+     "fs/pipe.c",
+     "kernel/futex/",
+     "kernel/signal.c"
+    ],
+    "what": [
+     "Pipes are simple one-way byte streams, often used between a parent and child process.",
+     "Unix domain sockets give two local programs a connection similar to a network socket.",
+     "Shared memory maps the same pages into several processes for fast data exchange.",
+     "Signals are small notifications, such as asking a process to stop or reporting a child exit.",
+     "System V and POSIX message queues pass discrete messages between unrelated processes."
+    ]
+   },
+   "name": "IPC",
+   "references": [
+    {
+     "label": "Userspace API",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "IPC, inter-process communication, lets separate programs exchange data and signals through the kernel.",
+   "x": 460,
+   "y": 465
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Missing capability checks that should be scoped to one namespace",
+     "User ID mapping errors that confuse inside and outside identities",
+     "Reference-count races during namespace creation and teardown",
+     "Cgroup accounting errors that let a group exceed its limits"
+    ],
+    "entryPoints": [
+     "Where enabled, unprivileged users can create user namespaces and gain capabilities inside them.",
+     "Container workloads run many kernel operations that a normal unprivileged user could not reach.",
+     "Delegated cgroup directories let container managers write kernel control files."
+    ],
+    "impact": "Bugs here are the classic container escape path: a contained process gains host rights, or one tenant exhausts resources for everyone else.",
+    "mitigations": [
+     "Disable unprivileged user namespaces with kernel.unprivileged_userns_clone where the workload allows it.",
+     "Run containers with dropped capabilities, seccomp profiles, and no_new_privs.",
+     "Set cgroup CPU and memory limits for every container and user session.",
+     "Keep CONFIG_USER_NS and related options under review, and update the kernel promptly."
+    ],
+    "risk": {
+     "justification": "This is the container boundary, and user namespaces widen the reachable kernel surface.",
+     "level": "High"
+    }
+   },
+   "id": "namespaces-cgroups",
+   "keywords": [
+    "namespace",
+    "cgroup",
+    "container",
+    "unshare",
+    "setns",
+    "clone",
+    "isolation",
+    "user namespace"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "unshare",
+     "setns",
+     "clone",
+     "mount",
+     "pivot_root",
+     "prlimit64"
+    ],
+    "learnNext": [
+     {
+      "label": "Cgroup v2 documentation",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html"
+     },
+     {
+      "label": "Security documentation",
+      "url": "https://docs.kernel.org/security/index.html"
+     },
+     {
+      "label": "Userspace API",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/nsproxy.c",
+     "kernel/cgroup/",
+     "kernel/user_namespace.c",
+     "kernel/pid_namespace.c"
+    ],
+    "what": [
+     "A namespace gives a process its own view of one resource, such as process IDs, mounts, or networking.",
+     "User namespaces map user IDs, so root inside a container can be an ordinary user outside it.",
+     "Cgroups group processes together and apply limits and accounting for CPU, memory, and I/O.",
+     "Containers combine namespaces, cgroups, capabilities, and seccomp; they are not virtual machines.",
+     "The cgroup v2 interface is controlled through files in a special filesystem, usually /sys/fs/cgroup."
+    ]
+   },
+   "name": "Namespaces & cgroups",
+   "references": [
+    {
+     "label": "Cgroup v2 documentation",
+     "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "Namespaces isolate what a process can see, and cgroups limit how much CPU, memory, and I/O it can use.",
+   "x": 750,
+   "y": 465
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Missing LSM hook on a new code path that reaches a sensitive object",
+     "Policy parsing errors in a security module",
+     "Race conditions between the security check and the later use",
+     "Incorrect capability checks that grant more power than intended"
+    ],
+    "entryPoints": [
+     "Every sensitive operation by local users and containers passes through LSM hooks.",
+     "Administrators and tools load policy through special filesystems, which parse complex input.",
+     "Unprivileged programs can create Landlock rulesets and seccomp filters for themselves."
+    ],
+    "impact": "A flaw here can silently remove a layer of protection, letting confined programs or containers reach files and operations that policy should deny.",
+    "mitigations": [
+     "Enable CONFIG_SECURITY_SELINUX or CONFIG_SECURITY_APPARMOR with an enforcing policy.",
+     "Enable CONFIG_SECURITY_LANDLOCK so applications can sandbox themselves.",
+     "Enable CONFIG_SECURITY_LOCKDOWN_LSM and CONFIG_MODULE_SIG_FORCE on systems that need a locked-down kernel.",
+     "Combine LSM policy with seccomp, dropped capabilities, and no_new_privs for defense in depth."
+    ],
+    "risk": {
+     "justification": "The interface is narrower than most subsystems, but failures remove a key safety layer.",
+     "level": "Medium"
+    }
+   },
+   "id": "security-lsm",
+   "keywords": [
+    "lsm",
+    "selinux",
+    "apparmor",
+    "landlock",
+    "capability",
+    "seccomp",
+    "prctl",
+    "policy"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "capset",
+     "prctl",
+     "seccomp",
+     "landlock_create_ruleset",
+     "landlock_add_rule",
+     "landlock_restrict_self"
+    ],
+    "learnNext": [
+     {
+      "label": "Linux Security Modules",
+      "url": "https://docs.kernel.org/security/lsm.html"
+     },
+     {
+      "label": "Security documentation",
+      "url": "https://docs.kernel.org/security/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "security/",
+     "security/security.c",
+     "security/landlock/",
+     "security/apparmor/"
+    ],
+    "what": [
+     "LSM, the Linux Security Modules framework, places hooks at sensitive points in the kernel.",
+     "A hook is a checkpoint where a security module can allow or deny an operation.",
+     "SELinux and AppArmor enforce system-wide policy set by the administrator.",
+     "Landlock lets an unprivileged program restrict its own file and network access.",
+     "Capabilities split root power into small pieces, and seccomp limits system calls; both complement LSM policy."
+    ]
+   },
+   "name": "Security / LSM",
+   "references": [
+    {
+     "label": "Linux Security Modules",
+     "url": "https://docs.kernel.org/security/lsm.html"
+    },
+    {
+     "label": "Security documentation",
+     "url": "https://docs.kernel.org/security/index.html"
+    }
+   ],
+   "summary": "The LSM framework lets security modules such as SELinux, AppArmor, and Landlock add extra access checks.",
+   "x": 1040,
+   "y": 465
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Verifier logic errors that accept a program the verifier should have rejected.",
+     "Out-of-bounds access or type confusion in helpers, maps, or just-in-time (JIT) compiled code.",
+     "Information disclosure through maps or helper return values."
+    ],
+    "entryPoints": [
+     "The bpf system call, when unprivileged eBPF is enabled for normal local users.",
+     "Privileged tools that load eBPF programs on behalf of less trusted input or configuration.",
+     "Network and tracing hooks where packet or event data is passed to a loaded program."
+    ],
+    "impact": "A flaw here is serious because eBPF runs in kernel context, so a verifier or helper bug can affect the whole system rather than one process.",
+    "mitigations": [
+     "Build with CONFIG_BPF_UNPRIV_DEFAULT_OFF and keep kernel.unprivileged_bpf_disabled enabled unless unprivileged eBPF is truly needed.",
+     "Use CONFIG_BPF_JIT_ALWAYS_ON where suitable, and enable JIT hardening through net.core.bpf_jit_harden on systems that support it.",
+     "Restrict who can load programs with capabilities, Linux Security Modules, and CONFIG_LOCKDOWN_LSM on locked-down systems.",
+     "Keep the kernel updated, because verifier fixes are security fixes."
+    ],
+    "risk": {
+     "justification": "Powerful in-kernel programmability makes verifier correctness security-critical.",
+     "level": "High"
+    }
+   },
+   "id": "ebpf",
+   "keywords": [
+    "ebpf",
+    "bpf",
+    "verifier",
+    "jit",
+    "maps",
+    "tracing",
+    "networking"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "bpf",
+     "perf_event_open",
+     "ioctl"
+    ],
+    "learnNext": [
+     {
+      "label": "BPF documentation",
+      "url": "https://docs.kernel.org/bpf/index.html"
+     },
+     {
+      "label": "Tracing documentation",
+      "url": "https://docs.kernel.org/trace/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/bpf/",
+     "include/linux/bpf.h",
+     "net/core/filter.c"
+    ],
+    "what": [
+     "eBPF is a small virtual machine inside the kernel: user space loads a short program, and the kernel runs it when a chosen event happens.",
+     "Before loading, a verifier checks the program for safety, for example that it ends, stays in bounds, and only uses allowed helpers.",
+     "Programs store data in maps, which are key-value tables shared between the kernel program and user space.",
+     "Programs can attach to network packets, system calls, tracepoints, and other hooks, which makes eBPF useful for monitoring and filtering."
+    ]
+   },
+   "name": "eBPF",
+   "references": [
+    {
+     "label": "BPF documentation",
+     "url": "https://docs.kernel.org/bpf/index.html"
+    },
+    {
+     "label": "Core API documentation",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    }
+   ],
+   "summary": "eBPF lets small, checked programs run inside the kernel to observe and control events without changing kernel code.",
+   "x": 170,
+   "y": 545
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Unsigned or weakly checked modules being loaded when signing was expected.",
+     "Memory errors while parsing a malformed module file or its metadata.",
+     "Race conditions or reference-count errors during load and unload."
+    ],
+    "entryPoints": [
+     "The finit_module and init_module system calls, normally restricted to privileged users.",
+     "Automatic module loading (kmod) triggered by device events, filesystem types, or network protocols requested by users.",
+     "Module files and parameters supplied through removable media, initramfs images, or package installation."
+    ],
+    "impact": "Loading a module is equivalent to running new kernel code, so any bypass of module controls can give full control of the system.",
+    "mitigations": [
+     "Enable CONFIG_MODULE_SIG and CONFIG_MODULE_SIG_FORCE so only correctly signed modules load.",
+     "Use CONFIG_LOCKDOWN_LSM with Secure Boot so unsigned modules and other kernel-modifying features are blocked.",
+     "Set kernel.modules_disabled after boot on fixed-function systems that need no further modules.",
+     "Use CONFIG_STRICT_MODULE_RWX so module code and data get safer memory permissions."
+    ],
+    "risk": {
+     "justification": "Module loading is deliberate kernel-code execution and must stay privileged and signed.",
+     "level": "High"
+    }
+   },
+   "id": "kernel-modules",
+   "keywords": [
+    "module",
+    "insmod",
+    "finit_module",
+    "init_module",
+    "delete_module",
+    "driver",
+    "signing"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "finit_module",
+     "init_module",
+     "delete_module",
+     "kmod"
+    ],
+    "learnNext": [
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     },
+     {
+      "label": "Driver API documentation",
+      "url": "https://docs.kernel.org/driver-api/index.html"
+     },
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/module/",
+     "include/linux/module.h",
+     "kernel/kmod.c"
+    ],
+    "what": [
+     "A module is an object file (.ko) containing kernel code that is linked into the running kernel when loaded.",
+     "Modules let distributions ship many drivers without building every driver into the main kernel image.",
+     "Loading a module runs its init function in kernel context, so a module has the same privilege as the rest of the kernel.",
+     "Modules declare parameters, dependencies, and a license, and they can be signed so the kernel can check who built them."
+    ]
+   },
+   "name": "Kernel modules",
+   "references": [
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    },
+    {
+     "label": "Driver API documentation",
+     "url": "https://docs.kernel.org/driver-api/index.html"
+    }
+   ],
+   "summary": "Kernel modules are loadable pieces of kernel code, usually drivers or features, that can be added or removed while the system runs.",
+   "x": 460,
+   "y": 545
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Race conditions between interrupt context and normal process context.",
+     "Use-after-free when a device or handler is removed while an interrupt is still pending.",
+     "Denial of service from interrupt storms that starve normal work."
+    ],
+    "entryPoints": [
+     "Hardware devices, including removable or virtual devices, that can generate many or malformed interrupts.",
+     "Device drivers that register handlers and are reachable through device files or ioctls.",
+     "Virtualization and IOMMU interrupt-remapping paths that translate device interrupts."
+    ],
+    "impact": "Bugs here usually cause crashes, hangs, or lost responsiveness, and driver handler bugs can corrupt kernel memory.",
+    "mitigations": [
+     "Use an IOMMU with interrupt remapping (for example CONFIG_INTEL_IOMMU or CONFIG_AMD_IOMMU) to constrain device interrupts.",
+     "Keep drivers updated and prefer threaded or well-reviewed handlers for complex devices.",
+     "Restrict direct device access with device-file permissions and CONFIG_LOCKDOWN_LSM where appropriate.",
+     "Monitor interrupt rates in production so a faulty device is noticed early."
+    ],
+    "risk": {
+     "justification": "Mostly hardware- and driver-driven, but races here affect stability and can corrupt memory.",
+     "level": "Medium"
+    }
+   },
+   "id": "interrupt-handling",
+   "keywords": [
+    "interrupt",
+    "irq",
+    "softirq",
+    "msi",
+    "ioctl",
+    "poll",
+    "epoll"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "ioctl",
+     "poll",
+     "epoll_wait",
+     "eventfd"
+    ],
+    "learnNext": [
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Driver API documentation",
+      "url": "https://docs.kernel.org/driver-api/index.html"
+     },
+     {
+      "label": "x86 architecture documentation",
+      "url": "https://docs.kernel.org/arch/x86/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/irq/",
+     "kernel/softirq.c",
+     "include/linux/interrupt.h"
+    ],
+    "what": [
+     "An interrupt is a signal from hardware, such as a network card or timer, telling a CPU to pause and handle an event.",
+     "A short interrupt handler runs first, then deferred work (softirqs, tasklets, or threaded handlers) does the slower parts.",
+     "Modern PCI devices often use message-signaled interrupts (MSI), where the device sends a message instead of using a shared pin.",
+     "Interrupt affinity controls which CPUs receive a device's interrupts, which affects performance and latency."
+    ]
+   },
+   "name": "Interrupt handling",
+   "references": [
+    {
+     "label": "Core API documentation",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    },
+    {
+     "label": "Driver API documentation",
+     "url": "https://docs.kernel.org/driver-api/index.html"
+    }
+   ],
+   "summary": "Interrupt handling is how the kernel reacts quickly when hardware signals that it needs attention.",
+   "x": 750,
+   "y": 545
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Integer overflow or wraparound when converting between time units.",
+     "Race conditions when timers fire while being cancelled or reprogrammed.",
+     "Information disclosure through high-resolution timing side channels."
+    ],
+    "entryPoints": [
+     "Timer and clock system calls available to unprivileged local users, such as timer_create and timerfd_create.",
+     "Privileged time-setting paths, including adjtimex and network time synchronization daemons.",
+     "Real-time clock (RTC) device files and ioctls on systems that expose them."
+    ],
+    "impact": "Most flaws cause wrong time, missed deadlines, or denial of service, though timer object bugs can also affect kernel memory safety.",
+    "mitigations": [
+     "Restrict clock setting to privileged users and keep time synchronization services updated and authenticated where possible.",
+     "Use CONFIG_HIGH_RES_TIMERS and CONFIG_NO_HZ_IDLE only as needed for the workload, and test timer-heavy changes.",
+     "Apply side-channel mitigations appropriate to the CPU and workload, since precise timers can help measure other activity.",
+     "Keep RTC device permissions restrictive on multi-user systems."
+    ],
+    "risk": {
+     "justification": "Widely reachable but usually limited impact compared with code-loading or driver surfaces.",
+     "level": "Low"
+    }
+   },
+   "id": "timekeeping",
+   "keywords": [
+    "clock",
+    "timer",
+    "clock_gettime",
+    "nanosleep",
+    "timerfd",
+    "rtc",
+    "vdso"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "clock_gettime",
+     "clock_settime",
+     "nanosleep",
+     "timer_create",
+     "timerfd_create",
+     "adjtimex"
+    ],
+    "learnNext": [
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     },
+     {
+      "label": "Userspace API documentation",
+      "url": "https://docs.kernel.org/userspace-api/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/time/",
+     "drivers/clocksource/",
+     "include/linux/timekeeping.h"
+    ],
+    "what": [
+     "The kernel maintains several clocks: wall-clock time for dates, and monotonic time that only moves forward for measuring intervals.",
+     "Clock sources are hardware counters the kernel reads to know how much time has passed.",
+     "Timers let the kernel and applications schedule work at a future time, from microseconds to days.",
+     "Some clock reads are served by the vDSO, a small kernel-provided library mapped into processes, so they avoid a full system call."
+    ]
+   },
+   "name": "Timekeeping",
+   "references": [
+    {
+     "label": "Core API documentation",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    },
+    {
+     "label": "Userspace API documentation",
+     "url": "https://docs.kernel.org/userspace-api/index.html"
+    }
+   ],
+   "summary": "Timekeeping tracks wall-clock and monotonic time, timers, and clock adjustments for the whole system.",
+   "x": 1040,
+   "y": 545
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Buffer overflows or length-check errors in algorithm implementations or AF_ALG handling.",
+     "Weak randomness or incorrect use of an algorithm, such as reusing a nonce.",
+     "Side channels that leak key material through timing or cache behaviour."
+    ],
+    "entryPoints": [
+     "The AF_ALG user-space crypto socket interface, when enabled for unprivileged users.",
+     "Keyring system calls such as add_key and keyctl available to local users.",
+     "Subsystems that process untrusted data with crypto, such as encrypted filesystems and network protocols."
+    ],
+    "impact": "A bug can expose keys or plaintext, weaken encryption for stored or transmitted data, or corrupt kernel memory.",
+    "mitigations": [
+     "Disable unneeded user-space crypto interfaces, for example by not enabling CONFIG_CRYPTO_USER_API options the system does not use.",
+     "Use reviewed, standard algorithms and keep CONFIG_CRYPTO implementations updated with kernel security fixes.",
+     "Protect key material with keyring permissions, CONFIG_LOCKDOWN_LSM, and hardware-backed key storage where available.",
+     "Enable CPU side-channel mitigations appropriate to the threat model."
+    ],
+    "risk": {
+     "justification": "Core algorithms are well reviewed, but user-facing interfaces and key handling need care.",
+     "level": "Medium"
+    }
+   },
+   "id": "crypto-api",
+   "keywords": [
+    "crypto",
+    "cipher",
+    "hash",
+    "random",
+    "getrandom",
+    "af_alg",
+    "keyring"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "getrandom",
+     "socket",
+     "add_key",
+     "request_key",
+     "keyctl"
+    ],
+    "learnNext": [
+     {
+      "label": "Crypto documentation",
+      "url": "https://docs.kernel.org/crypto/index.html"
+     },
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "crypto/",
+     "include/crypto/",
+     "drivers/crypto/"
+    ],
+    "what": [
+     "The crypto API is a common interface so subsystems can request an algorithm, such as AES or SHA-256, without caring which implementation provides it.",
+     "Implementations can be plain software, use CPU instructions, or offload work to hardware accelerators.",
+     "The kernel random number generator supplies randomness for keys, address randomization, and the getrandom system call.",
+     "Users can reach some algorithms through the AF_ALG socket interface, and keys can be stored in kernel keyrings."
+    ]
+   },
+   "name": "Cryptography API",
+   "references": [
+    {
+     "label": "Crypto documentation",
+     "url": "https://docs.kernel.org/crypto/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "The kernel cryptography API provides ciphers, hashes, and random-number support used by filesystems, networking, and drivers.",
+   "x": 320,
+   "y": 625
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Information disclosure of kernel addresses or other users' activity through trace data.",
+     "Memory errors in event parsing, ring buffers, or probe handling.",
+     "Denial of service from excessive tracing overhead or huge event volumes."
+    ],
+    "entryPoints": [
+     "The perf_event_open system call, whose availability to unprivileged users depends on kernel.perf_event_paranoid.",
+     "tracefs and debugfs files, which should be restricted to privileged users.",
+     "eBPF programs attached to tracepoints, kprobes, or uprobes."
+    ],
+    "impact": "Tracing flaws most often leak information that helps further attacks, and some can crash the system or corrupt memory.",
+    "mitigations": [
+     "Set kernel.perf_event_paranoid to a restrictive value and consider CONFIG_PERF_EVENTS only where profiling is needed.",
+     "Keep tracefs and debugfs mounted with restrictive permissions and use CONFIG_LOCKDOWN_LSM on locked-down systems.",
+     "Enable CONFIG_FTRACE only on systems that need it, and review who can use kprobes and uprobes.",
+     "Hide kernel addresses from unprivileged users with kernel.kptr_restrict."
+    ],
+    "risk": {
+     "justification": "Valuable observability, but trace data and perf access are sensitive on multi-user systems.",
+     "level": "Medium"
+    }
+   },
+   "id": "tracing",
+   "keywords": [
+    "ftrace",
+    "perf",
+    "perf_event_open",
+    "tracepoint",
+    "kprobe",
+    "uprobe",
+    "profiling"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "perf_event_open",
+     "ioctl",
+     "open",
+     "read"
+    ],
+    "learnNext": [
+     {
+      "label": "Tracing documentation",
+      "url": "https://docs.kernel.org/trace/index.html"
+     },
+     {
+      "label": "BPF documentation",
+      "url": "https://docs.kernel.org/bpf/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "kernel/trace/",
+     "kernel/events/",
+     "include/linux/perf_event.h"
+    ],
+    "what": [
+     "ftrace records kernel events, such as function calls and tracepoints, into a ring buffer that tools can read.",
+     "perf measures hardware and software events, such as CPU cycles and cache misses, for a process or the whole system.",
+     "Kprobes and uprobes attach small handlers to kernel or user-space instructions for observation.",
+     "Tracing data is sensitive because it can reveal addresses, file names, and what other users are running."
+    ]
+   },
+   "name": "Tracing (ftrace/perf)",
+   "references": [
+    {
+     "label": "Tracing documentation",
+     "url": "https://docs.kernel.org/trace/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "Tracing tools record what the kernel and applications are doing so developers can debug and measure performance.",
+   "x": 620,
+   "y": 625
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Parsing errors in firmware-supplied ACPI tables or AML interpretation.",
+     "Race conditions during suspend and resume when devices change state.",
+     "Unencrypted hibernation images exposing memory contents on disk."
+    ],
+    "entryPoints": [
+     "Sysfs power controls and suspend or hibernate requests, normally mediated by privileged system services.",
+     "ACPI tables and AML bytecode supplied by firmware at boot.",
+     "Wakeup sources such as network, USB, or real-time clock events that can resume the system."
+    ],
+    "impact": "Flaws can cause failed resume, data loss, or exposure of memory contents, and firmware parsing bugs run in kernel context.",
+    "mitigations": [
+     "Use CONFIG_LOCKDOWN_LSM and Secure Boot, which restrict hibernation and other features that could replace the running kernel.",
+     "Encrypt swap and hibernation storage, and consider disabling CONFIG_HIBERNATION where it is not needed.",
+     "Keep firmware and kernel updated, since ACPI fixes often arrive in both.",
+     "Restrict sysfs power controls to privileged services and review wakeup sources."
+    ],
+    "risk": {
+     "justification": "Firmware trust and sleep-state transitions are complex, though direct user access is usually mediated.",
+     "level": "Medium"
+    }
+   },
+   "id": "power-management",
+   "keywords": [
+    "acpi",
+    "suspend",
+    "hibernate",
+    "cpufreq",
+    "ioctl",
+    "sysfs",
+    "sleep"
+   ],
+   "layer": "kernel",
+   "learn": {
+    "interfaces": [
+     "ioctl",
+     "open",
+     "write",
+     "reboot"
+    ],
+    "learnNext": [
+     {
+      "label": "Power management documentation",
+      "url": "https://docs.kernel.org/power/index.html"
+     },
+     {
+      "label": "Firmware guide",
+      "url": "https://docs.kernel.org/firmware-guide/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "drivers/acpi/",
+     "kernel/power/",
+     "drivers/cpufreq/"
+    ],
+    "what": [
+     "ACPI is a firmware interface that describes hardware and power features to the operating system in tables and bytecode (AML).",
+     "Suspend keeps memory powered while most devices sleep; hibernation writes memory to disk and powers off.",
+     "Runtime power management lets individual devices sleep when idle and wake when needed.",
+     "CPU frequency scaling (cpufreq) trades performance for energy use and heat."
+    ]
+   },
+   "name": "Power management / ACPI",
+   "references": [
+    {
+     "label": "Power management documentation",
+     "url": "https://docs.kernel.org/power/index.html"
+    },
+    {
+     "label": "Firmware guide",
+     "url": "https://docs.kernel.org/firmware-guide/index.html"
+    }
+   ],
+   "summary": "Power management controls sleep states, CPU frequency, and device power, often using ACPI firmware descriptions.",
+   "x": 920,
+   "y": 625
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Missing length or permission checks in ioctl handlers, a classic historical driver bug class.",
+     "Use-after-free and race conditions around device removal and file close.",
+     "DMA or firmware-data handling errors that corrupt memory outside the device's buffers."
+    ],
+    "entryPoints": [
+     "Device files and ioctls reachable by unprivileged local users or by sandboxed applications such as browsers.",
+     "Removable and hot-pluggable hardware, such as USB devices, whose descriptors the driver must parse.",
+     "Virtual devices exposed to guests, where guest input reaches host driver code."
+    ],
+    "impact": "Driver bugs run in kernel context and are a common path from a limited local account or device to full system compromise or crash.",
+    "mitigations": [
+     "Keep device-file permissions restrictive and expose only the devices each service or sandbox needs.",
+     "Enable an IOMMU (CONFIG_IOMMU_SUPPORT with CONFIG_INTEL_IOMMU or CONFIG_AMD_IOMMU) to constrain device DMA.",
+     "Use CONFIG_MODULE_SIG_FORCE and CONFIG_LOCKDOWN_LSM so only signed driver code loads on locked-down systems.",
+     "Build with hardening such as CONFIG_STRICT_DEVMEM and CONFIG_IO_STRICT_DEVMEM, and keep drivers updated."
+    ],
+    "risk": {
+     "justification": "Large, varied code base directly parsing user and hardware input in kernel context.",
+     "level": "High"
+    }
+   },
+   "id": "device-drivers",
+   "keywords": [
+    "driver",
+    "ioctl",
+    "device",
+    "dma",
+    "pci",
+    "usb",
+    "mmap"
+   ],
+   "layer": "arch-drivers",
+   "learn": {
+    "interfaces": [
+     "ioctl",
+     "open",
+     "read",
+     "write",
+     "mmap"
+    ],
+    "learnNext": [
+     {
+      "label": "Driver API documentation",
+      "url": "https://docs.kernel.org/driver-api/index.html"
+     },
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "drivers/",
+     "include/linux/device.h",
+     "drivers/base/"
+    ],
+    "what": [
+     "A driver knows how to talk to one family of hardware: which registers to write, how to move data, and how to handle errors.",
+     "Drivers register with a subsystem, such as networking, storage, or input, so user space sees a consistent interface.",
+     "Many drivers use DMA (direct memory access), where the device reads and writes memory directly under kernel setup.",
+     "Device files in /dev and sysfs entries are common ways for user space to configure a driver, often through ioctl commands."
+    ]
+   },
+   "name": "Device drivers",
+   "references": [
+    {
+     "label": "Driver API documentation",
+     "url": "https://docs.kernel.org/driver-api/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "Device drivers translate between the kernel's common interfaces and the specific hardware they control.",
+   "x": 300,
+   "y": 745
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Page-table or permission errors that expose kernel memory to user space.",
+     "Side channels in speculative execution, the class illustrated historically by Meltdown and Spectre.",
+     "Incorrect handling of unusual CPU states, such as nested exceptions or faulty user registers."
+    ],
+    "entryPoints": [
+     "Every system call and exception, since entry code runs on each transition from user space.",
+     "Memory-management operations such as mmap and mprotect that shape page tables.",
+     "CPU features and microcode interfaces exposed through model-specific registers or firmware calls."
+    ],
+    "impact": "Flaws here can break the basic separation between user space and the kernel, affecting every process on the machine.",
+    "mitigations": [
+     "Keep CPU microcode and kernel side-channel mitigations updated, and do not disable them without understanding the trade-off.",
+     "Use CONFIG_RANDOMIZE_BASE, CONFIG_STRICT_KERNEL_RWX, and supervisor protections such as CONFIG_X86_SMAP or arm64 PAN where available.",
+     "Enable CONFIG_PAGE_TABLE_ISOLATION on affected x86 systems and control-flow protections such as CONFIG_CFI_CLANG where supported.",
+     "Restrict raw hardware access with CONFIG_STRICT_DEVMEM and CONFIG_IO_STRICT_DEVMEM."
+    ],
+    "risk": {
+     "justification": "This layer enforces user/kernel separation, so errors have system-wide impact.",
+     "level": "High"
+    }
+   },
+   "id": "architecture-code",
+   "keywords": [
+    "x86",
+    "arm64",
+    "syscall",
+    "mmu",
+    "page-table",
+    "boot",
+    "mmap"
+   ],
+   "layer": "arch-drivers",
+   "learn": {
+    "interfaces": [
+     "mmap",
+     "mprotect",
+     "arch_prctl",
+     "personality"
+    ],
+    "learnNext": [
+     {
+      "label": "x86 architecture documentation",
+      "url": "https://docs.kernel.org/arch/x86/index.html"
+     },
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "arch/x86/",
+     "arch/arm64/",
+     "arch/x86/kernel/",
+     "arch/arm64/kernel/"
+    ],
+    "what": [
+     "Each CPU family has its own folder, such as arch/x86/ or arch/arm64/, with boot code and low-level helpers.",
+     "This code sets up page tables, the data structures the memory management unit (MMU) uses to separate kernel and user memory.",
+     "System call entry, exception handling, and context switching between tasks are architecture-specific.",
+     "CPU feature detection and workarounds for hardware errata and side channels also live here."
+    ]
+   },
+   "name": "Architecture code (x86/arm64)",
+   "references": [
+    {
+     "label": "x86 architecture documentation",
+     "url": "https://docs.kernel.org/arch/x86/index.html"
+    },
+    {
+     "label": "Core API documentation",
+     "url": "https://docs.kernel.org/core-api/index.html"
+    }
+   ],
+   "summary": "Architecture code adapts the generic kernel to a CPU family, handling boot, memory management, and system call entry.",
+   "x": 620,
+   "y": 745
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Parsing errors in firmware-supplied tables, variables, or update capsules.",
+     "Weak Secure Boot configuration that allows unsigned boot code.",
+     "Persistent settings being changed to weaken later boots."
+    ],
+    "entryPoints": [
+     "EFI variable access through efivars, normally restricted to privileged users.",
+     "Firmware tables and runtime services whose data the kernel parses and trusts at boot and resume.",
+     "Firmware update mechanisms and capsule updates delivered through the operating system."
+    ],
+    "impact": "Firmware flaws can persist across operating system reinstalls and can undermine Secure Boot and kernel lockdown.",
+    "mitigations": [
+     "Enable Secure Boot with CONFIG_EFI and CONFIG_LOCKDOWN_LSM so the kernel restricts features that could bypass signature checks.",
+     "Keep system firmware updated from the vendor and protect firmware setup with a password where appropriate.",
+     "Restrict efivars access to privileged users and audit boot entries.",
+     "Use measured boot with a TPM where available so boot changes can be detected."
+    ],
+    "risk": {
+     "justification": "Firmware runs before and beside the kernel, so compromise is persistent and hard to see.",
+     "level": "High"
+    }
+   },
+   "id": "firmware-interface",
+   "keywords": [
+    "uefi",
+    "efi",
+    "acpi",
+    "secure-boot",
+    "firmware",
+    "ioctl",
+    "efivars"
+   ],
+   "layer": "arch-drivers",
+   "learn": {
+    "interfaces": [
+     "ioctl",
+     "open",
+     "read",
+     "write",
+     "reboot"
+    ],
+    "learnNext": [
+     {
+      "label": "Firmware guide",
+      "url": "https://docs.kernel.org/firmware-guide/index.html"
+     },
+     {
+      "label": "Power management documentation",
+      "url": "https://docs.kernel.org/power/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "drivers/firmware/",
+     "drivers/firmware/efi/",
+     "include/linux/efi.h",
+     "drivers/acpi/"
+    ],
+    "what": [
+     "UEFI firmware starts the machine, loads the bootloader, and hands the kernel tables describing memory and hardware.",
+     "Secure Boot is a UEFI feature that checks signatures on boot code before running it.",
+     "EFI variables store settings such as boot entries, and the kernel exposes them through efivars.",
+     "Some firmware services remain available at runtime, so the kernel must call firmware carefully and validate what it returns."
+    ]
+   },
+   "name": "Firmware interface",
+   "references": [
+    {
+     "label": "Firmware guide",
+     "url": "https://docs.kernel.org/firmware-guide/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "The firmware interface is how the kernel talks to boot firmware such as UEFI and ACPI for setup, variables, and runtime services.",
+   "x": 940,
+   "y": 745
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Speculative-execution and cache side channels, the class illustrated historically by Meltdown and Spectre.",
+     "DMA access to memory that should have been isolated from a device.",
+     "Memory errors, including deliberate disturbance effects in DRAM, that flip bits in stored data."
+    ],
+    "entryPoints": [
+     "Physical access to the machine, including removable DMA-capable devices on exposed ports.",
+     "Local processes that can measure timing and cache behaviour of other processes.",
+     "Firmware and microcode that run below the operating system on the same CPU."
+    ],
+    "impact": "Hardware-level flaws can leak data across process or virtual-machine boundaries, or corrupt memory the kernel believes is private.",
+    "mitigations": [
+     "Keep microcode, firmware, and kernel side-channel mitigations updated.",
+     "Enable an IOMMU (CONFIG_IOMMU_SUPPORT with CONFIG_INTEL_IOMMU or CONFIG_AMD_IOMMU) and restrict DMA-capable ports on locked or unattended machines.",
+     "Use CONFIG_STRICT_DEVMEM, CONFIG_IO_STRICT_DEVMEM, and CONFIG_LOCKDOWN_LSM to block raw memory access.",
+     "Use ECC memory and full-disk encryption where the threat model includes physical access."
+    ],
+    "risk": {
+     "justification": "Strong isolation exists, but side channels and physical access remain realistic concerns.",
+     "level": "Medium"
+    }
+   },
+   "id": "cpu-ram",
+   "keywords": [
+    "cpu",
+    "ram",
+    "memory",
+    "mmap",
+    "sched_setaffinity",
+    "dma",
+    "cache"
+   ],
+   "layer": "hardware",
+   "learn": {
+    "interfaces": [
+     "mmap",
+     "mprotect",
+     "sched_setaffinity",
+     "mlock",
+     "madvise"
+    ],
+    "learnNext": [
+     {
+      "label": "x86 architecture documentation",
+      "url": "https://docs.kernel.org/arch/x86/index.html"
+     },
+     {
+      "label": "Core API documentation",
+      "url": "https://docs.kernel.org/core-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "arch/x86/kernel/",
+     "arch/arm64/kernel/",
+     "mm/",
+     "drivers/iommu/"
+    ],
+    "what": [
+     "The CPU runs both user programs and kernel code, switching privilege levels for system calls and interrupts.",
+     "RAM holds process memory, kernel data, and caches; the MMU translates virtual addresses to physical ones per process.",
+     "Caches and speculative execution make CPUs fast, but they also create side channels that careful software must consider.",
+     "Devices can access RAM through DMA, so the kernel and IOMMU decide which memory each device may touch."
+    ]
+   },
+   "name": "CPU & RAM",
+   "references": [
+    {
+     "label": "x86 architecture documentation",
+     "url": "https://docs.kernel.org/arch/x86/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "The CPU executes instructions and RAM holds running programs and data, with the kernel managing access to both.",
+   "x": 300,
+   "y": 885
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Filesystem parsing errors triggered by a crafted disk image or removable device.",
+     "Data exposure from unencrypted drives, discarded blocks, or hibernation images.",
+     "Malicious or faulty device firmware returning unexpected data or accessing memory through DMA."
+    ],
+    "entryPoints": [
+     "Block device files and ioctls, which can bypass filesystem permissions if exposed too widely.",
+     "Removable media whose partition tables and filesystems the kernel parses when mounted.",
+     "Drive firmware and its update path, plus DMA from the storage controller."
+    ],
+    "impact": "Storage flaws can expose or destroy persistent data, and filesystem parser bugs can compromise the kernel when media is mounted.",
+    "mitigations": [
+     "Use full-disk encryption and integrity protection such as CONFIG_DM_VERITY for read-only system images.",
+     "Keep block device permissions restrictive and mount removable media with nosuid, nodev, and noexec where suitable.",
+     "Enable an IOMMU to constrain storage-controller DMA and keep drive firmware updated.",
+     "Use Secure Boot and CONFIG_LOCKDOWN_LSM so boot and kernel images on disk are verified."
+    ],
+    "risk": {
+     "justification": "Data at rest and removable-media parsing are the main concerns; access is usually permission-controlled.",
+     "level": "Medium"
+    }
+   },
+   "id": "storage-disk",
+   "keywords": [
+    "disk",
+    "ssd",
+    "nvme",
+    "block",
+    "ioctl",
+    "fsync",
+    "direct-io"
+   ],
+   "layer": "hardware",
+   "learn": {
+    "interfaces": [
+     "ioctl",
+     "read",
+     "write",
+     "fsync",
+     "io_uring_setup"
+    ],
+    "learnNext": [
+     {
+      "label": "Block layer documentation",
+      "url": "https://docs.kernel.org/block/index.html"
+     },
+     {
+      "label": "Driver API documentation",
+      "url": "https://docs.kernel.org/driver-api/index.html"
+     },
+     {
+      "label": "Administration guide",
+      "url": "https://docs.kernel.org/admin-guide/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "drivers/nvme/",
+     "drivers/scsi/",
+     "block/",
+     "drivers/ata/"
+    ],
+    "what": [
+     "Disks and SSDs store data in blocks; the kernel block layer queues and schedules reads and writes to them.",
+     "NVMe is a fast protocol for SSDs over PCI Express, while SATA and SCSI serve many other drives.",
+     "Filesystems organize blocks into files and directories and handle caching, journaling, and permissions.",
+     "Device firmware inside the drive manages flash memory, wear leveling, and error correction."
+    ]
+   },
+   "name": "Storage (disk / SSD)",
+   "references": [
+    {
+     "label": "Block layer documentation",
+     "url": "https://docs.kernel.org/block/index.html"
+    },
+    {
+     "label": "Administration guide",
+     "url": "https://docs.kernel.org/admin-guide/index.html"
+    }
+   ],
+   "summary": "Storage devices hold files and system data persistently, and the kernel talks to them through block and filesystem layers.",
+   "x": 620,
+   "y": 885
+  },
+  {
+   "attack": {
+    "bugClasses": [
+     "Packet-parsing errors in drivers or offload handling triggered by crafted remote traffic.",
+     "DMA or descriptor-ring errors that corrupt host memory.",
+     "Denial of service from packet floods or interrupt storms."
+    ],
+    "entryPoints": [
+     "Remote packets from the network, which reach driver and protocol code without any local account.",
+     "Local socket and device-configuration ioctls, some restricted to privileged users.",
+     "Card firmware, wake-on-LAN features, and DMA from the NIC into host memory."
+    ],
+    "impact": "Because input arrives remotely, NIC and driver flaws can affect a machine with no local user action, from crashes to kernel compromise.",
+    "mitigations": [
+     "Enable an IOMMU (CONFIG_IOMMU_SUPPORT with CONFIG_INTEL_IOMMU or CONFIG_AMD_IOMMU) to constrain NIC DMA.",
+     "Keep NIC firmware and drivers updated, and disable unused offloads or wake features on exposed systems.",
+     "Use firewalling and rate limiting to reduce packet-flood impact, and restrict interface-configuration ioctls to administrators.",
+     "Segment management interfaces from untrusted networks where the hardware provides them."
+    ],
+    "risk": {
+     "justification": "Remotely reachable hardware and driver code with DMA access deserves close attention.",
+     "level": "High"
+    }
+   },
+   "id": "network-card",
+   "keywords": [
+    "nic",
+    "ethernet",
+    "packet",
+    "socket",
+    "sendmsg",
+    "recvmsg",
+    "dma"
+   ],
+   "layer": "hardware",
+   "learn": {
+    "interfaces": [
+     "socket",
+     "sendmsg",
+     "recvmsg",
+     "ioctl",
+     "setsockopt"
+    ],
+    "learnNext": [
+     {
+      "label": "Networking documentation",
+      "url": "https://docs.kernel.org/networking/index.html"
+     },
+     {
+      "label": "Driver API documentation",
+      "url": "https://docs.kernel.org/driver-api/index.html"
+     },
+     {
+      "label": "BPF documentation",
+      "url": "https://docs.kernel.org/bpf/index.html"
+     }
+    ],
+    "sourcePaths": [
+     "drivers/net/",
+     "net/core/",
+     "drivers/net/ethernet/"
+    ],
+    "what": [
+     "The NIC converts packets between electrical or radio signals and buffers in RAM, usually using DMA rings.",
+     "The driver and networking stack process received packets, often with NAPI polling to avoid interrupt overload.",
+     "Modern cards offload work such as checksums and segmentation, and some support eBPF programs on the device or driver path.",
+     "Firmware on the card handles link negotiation and, for Wi-Fi, much of the radio protocol."
+    ]
+   },
+   "name": "Network card (NIC)",
+   "references": [
+    {
+     "label": "Networking documentation",
+     "url": "https://docs.kernel.org/networking/index.html"
+    },
+    {
+     "label": "Driver API documentation",
+     "url": "https://docs.kernel.org/driver-api/index.html"
+    }
+   ],
+   "summary": "A network card sends and receives packets, moving data between the wire or radio and kernel memory.",
+   "x": 940,
+   "y": 885
+  }
+ ],
+ "edges": [
+  {
+   "from": "shell",
+   "label": "starts programs (fork/exec)",
+   "to": "applications"
+  },
+  {
+   "from": "applications",
+   "label": "calls library functions",
+   "to": "libc"
+  },
+  {
+   "from": "libc",
+   "label": "issues system calls",
+   "to": "syscall-interface"
+  },
+  {
+   "from": "shell",
+   "label": "fork/execve/wait",
+   "to": "syscall-interface"
+  },
+  {
+   "from": "applications",
+   "label": "some programs syscall directly",
+   "to": "syscall-interface"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "openat/read/write",
+   "to": "vfs"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "socket/sendmsg",
+   "to": "network-stack"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "mmap/brk",
+   "to": "memory-management"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "clone/sched_*",
+   "to": "scheduler"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "bpf()",
+   "to": "ebpf"
+  },
+  {
+   "from": "syscall-interface",
+   "label": "pipe/futex/msgget",
+   "to": "ipc"
+  },
+  {
+   "from": "vfs",
+   "label": "file reads/writes become block I/O",
+   "to": "block-layer"
+  },
+  {
+   "from": "vfs",
+   "label": "page cache",
+   "to": "memory-management"
+  },
+  {
+   "from": "block-layer",
+   "label": "requests to storage drivers",
+   "to": "device-drivers"
+  },
+  {
+   "from": "network-stack",
+   "label": "packets to NIC drivers",
+   "to": "device-drivers"
+  },
+  {
+   "from": "device-drivers",
+   "label": "NVMe/SATA commands + DMA",
+   "to": "storage-disk"
+  },
+  {
+   "from": "device-drivers",
+   "label": "TX/RX rings + DMA",
+   "to": "network-card"
+  },
+  {
+   "from": "network-card",
+   "label": "hardware interrupts",
+   "to": "interrupt-handling"
+  },
+  {
+   "from": "storage-disk",
+   "label": "completion interrupts",
+   "to": "interrupt-handling"
+  },
+  {
+   "from": "interrupt-handling",
+   "label": "wakes waiting tasks",
+   "to": "scheduler"
+  },
+  {
+   "from": "namespaces-cgroups",
+   "label": "CPU limits and isolation",
+   "to": "scheduler"
+  },
+  {
+   "from": "namespaces-cgroups",
+   "label": "memory limits and isolation",
+   "to": "memory-management"
+  },
+  {
+   "from": "namespaces-cgroups",
+   "label": "network namespaces",
+   "to": "network-stack"
+  },
+  {
+   "from": "security-lsm",
+   "label": "hooks file access checks",
+   "to": "vfs"
+  },
+  {
+   "from": "security-lsm",
+   "label": "hooks socket checks",
+   "to": "network-stack"
+  },
+  {
+   "from": "ebpf",
+   "label": "kprobes/tracepoints attach points",
+   "to": "tracing"
+  },
+  {
+   "from": "ebpf",
+   "label": "XDP/tc packet processing",
+   "to": "network-stack"
+  },
+  {
+   "from": "tracing",
+   "label": "sched tracepoints/perf",
+   "to": "scheduler"
+  },
+  {
+   "from": "kernel-modules",
+   "label": "most drivers load as modules",
+   "to": "device-drivers"
+  },
+  {
+   "from": "crypto-api",
+   "label": "IPsec/TLS crypto",
+   "to": "network-stack"
+  },
+  {
+   "from": "crypto-api",
+   "label": "filesystem encryption (fscrypt)",
+   "to": "vfs"
+  },
+  {
+   "from": "timekeeping",
+   "label": "timers and time slices",
+   "to": "scheduler"
+  },
+  {
+   "from": "power-management",
+   "label": "ACPI tables and methods",
+   "to": "firmware-interface"
+  },
+  {
+   "from": "firmware-interface",
+   "label": "UEFI runtime services",
+   "to": "architecture-code"
+  },
+  {
+   "from": "architecture-code",
+   "label": "page tables, context switch",
+   "to": "cpu-ram"
+  },
+  {
+   "from": "memory-management",
+   "label": "allocates physical pages",
+   "to": "cpu-ram"
+  },
+  {
+   "from": "scheduler",
+   "label": "runs tasks on CPUs",
+   "to": "cpu-ram"
+  },
+  {
+   "from": "device-drivers",
+   "label": "registers IRQ handlers",
+   "to": "interrupt-handling"
+  }
+ ]
+}

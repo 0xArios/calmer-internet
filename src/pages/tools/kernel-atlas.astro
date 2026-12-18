@@ -1,0 +1,105 @@
+---
+import ToolShell from '../../components/ToolShell.astro';
+import '../../styles/kernel-atlas.css';
+import kernel from '../../data/kernel-atlas/kernel.json';
+import nodesData from '../../data/kernel-atlas/nodes.json';
+import journeys from '../../data/kernel-atlas/journeys.json';
+
+const { layers, nodes, edges } = nodesData;
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const layerLabel = Object.fromEntries(layers.map((l) => [l.id, l.label]));
+const W = 1240, H = 980;
+const dataJson = JSON.stringify({ nodes, edges, journeys: journeys.scenarios, layerLabel });
+---
+<ToolShell slug="kernel-atlas" title="Kernel Atlas" description="Explore the Linux kernel as an interactive layered map: subsystems, source paths, syscalls, syscall journeys, and a defensive attack-surface view." steps={["Drag to pan the map, pinch or use the buttons to zoom, and tap any subsystem to open its panel.","Switch between Learn and Attack Surface: the same node shows what it does, then how it is reached, what historically goes wrong there, and what defends it.","Press / to search by subsystem, syscall or keyword. Every node is a real button, so Tab and Enter work too.","Pick a Syscall Journey — cat, ping or ./hello — and follow the request step by step across the user/kernel boundary."]} faqs={[{q:'Is this a real Linux kernel running in my browser?',a:'No. Kernel Atlas is a static, interactive map. Nothing is emulated and nothing is uploaded; the data ships with the page.'},{q:'Which kernel version does the data describe?',a:'Linux 7.3.9, last updated 2026-12-18. The version is shown on the map and stored separately from the UI so it can be bumped when a new stable release lands.'},{q:'Does Attack Surface mode teach exploitation?',a:'No. It is educational and defensive only: entry points, historical bug classes and mitigations. There is no exploit code and no step-by-step exploitation guidance.'},{q:'Does it work on a phone?',a:'Yes. The map pans and zooms by touch, panels become a bottom sheet on narrow screens, and reduced-motion preferences are respected.'}]}>
+<div class="kernel-atlas-app" data-mode="learn">
+<header class="topbar">
+    <span class="brand"><span class="tick">▦</span> Kernel Atlas <small>Data describes Linux {kernel.kernelVersion} · updated {kernel.lastUpdated}</small></span>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="Search nodes, syscalls…  ( / )" aria-label="Search subsystems by name, syscall or keyword" autocomplete="off" />
+      <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+    </div>
+    <div class="mode-toggle" role="group" aria-label="Map mode">
+      <button id="mode-learn" aria-pressed="true">Learn</button>
+      <button id="mode-attack" aria-pressed="false">Attack Surface</button>
+    </div>
+    
+  </header>
+
+  <div class="layout">
+    <main class="map-col">
+      <p class="intro"><strong>The Linux kernel, as a map.</strong> User space sits above the yellow
+        boundary; everything below it runs with full privilege. Tap a subsystem to see what it does,
+        where it lives in the source tree, and — in Attack Surface mode — how it is reached,
+        what historically goes wrong there, and what defends it.</p>
+
+      <div class="map-viewport" id="viewport" aria-label="Kernel map. Drag to pan, use the zoom buttons or pinch to zoom.">
+        <div class="map-stage" id="stage">
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+            {layers.map((l, i) => (
+              <g>
+                <rect x="8" y={l.y} width={W - 16} height={l.height} rx="12"
+                  fill={i % 2 ? 'rgba(62,198,224,0.035)' : 'rgba(255,255,255,0.02)'} stroke="#1d3552" />
+                <text class="band-label" x="26" y={l.y + 26}>{l.label}</text>
+              </g>
+            ))}
+            {edges.map((e) => (
+              <line class="edge" data-from={e.from} data-to={e.to}
+                x1={byId[e.from].x} y1={byId[e.from].y} x2={byId[e.to].x} y2={byId[e.to].y}>
+                <title>{byId[e.from].name} → {byId[e.to].name}: {e.label}</title>
+              </line>
+            ))}
+            <line class="boundary-line" x1="8" y1="192" x2={W - 8} y2="192" />
+          </svg>
+          <div class="boundary-chip" style="top:192px">USER SPACE ↑&nbsp;&nbsp;·&nbsp;&nbsp;KERNEL SPACE ↓ — system call boundary</div>
+          {nodes.map((n) => (
+            <button class="node" id={`node-${n.id}`} data-id={n.id} data-layer={n.layer}
+              style={`left:${n.x}px;top:${n.y}px`}
+              title={n.summary}>
+              <span>{n.name}</span>
+              <small>{layerLabel[n.layer]}</small>
+              <span class={`risk risk-${n.attack.risk.level.toLowerCase()}`}>Risk: {n.attack.risk.level}</span>
+            </button>
+          ))}
+        </div>
+        <div class="map-controls">
+          <button id="zoom-in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" aria-label="Zoom out">−</button>
+          <button id="zoom-reset" aria-label="Reset view">⌂</button>
+        </div>
+      </div>
+      <p class="map-hint">Drag to pan · pinch / Ctrl+wheel / buttons to zoom · Tab reaches every node · / searches · Esc closes panel</p>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Subsystem details" hidden>
+      <button class="close" id="panel-close" aria-label="Close details panel">✕</button>
+      <div id="panel-body"></div>
+    </aside>
+  </div>
+
+  <section class="journey" id="journey" aria-label="Syscall Journey player">
+    <h2>Syscall Journey</h2>
+    <p class="sub">Pick a familiar command and follow the request through the map, step by step.
+      The highlighted node is where the work happens at each step.</p>
+    <div class="scenario-tabs" id="scenario-tabs" role="group" aria-label="Choose a scenario"></div>
+    <div class="journey-caption" aria-live="polite">
+      <h3 id="j-title">Choose a scenario</h3>
+      <p id="j-caption">Press Play, or step through manually with Previous / Next.</p>
+    </div>
+    <div class="journey-controls">
+      <button id="j-prev" aria-label="Previous step">‹ Prev</button>
+      <button id="j-play" aria-label="Play or pause">▶ Play</button>
+      <button id="j-next" aria-label="Next step">Next ›</button>
+      <span class="step-counter" id="j-counter">0 / 0</span>
+      <div class="progress" aria-hidden="true"><i id="j-progress"></i></div>
+    </div>
+  </section>
+
+  <p class="map-hint" style="padding:0 .9rem">Educational and defensive only — no exploit code, no exploitation instructions. Sources: docs.kernel.org section indexes, linked from each subsystem panel.</p>
+
+  <script type="application/json" id="atlas-data" set:html={dataJson}></script>
+  <script>
+    import '../../scripts/kernel-atlas.ts';
+  </script>
+</div>
+</ToolShell>
