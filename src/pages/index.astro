@@ -65,6 +65,27 @@ const jsonLd = {
     </aside>
   </section>
 
+  <section class="cat-chooser" aria-label="Choose a category">
+    <div class="cat-chooser-head">
+      <h2>Start with a <em>category</em></h2>
+      <p>Pick one — everything related appears below.</p>
+    </div>
+    <div class="cat-chooser-grid" role="group" aria-label="Filter by category">
+      <button type="button" class="cat-card is-active" data-cat="all" aria-pressed="true">
+        <span class="cat-card-top"><span class="mono-idx">00</span><span class="cat-count">{TOOLS.length} tools</span></span>
+        <span class="cat-card-name">All tools</span>
+        <span class="cat-card-blurb">Everything, grouped by category.</span>
+      </button>
+      {TOOL_CATEGORIES.map((cat) => (
+        <button type="button" class="cat-card" data-cat={cat.slug} aria-pressed="false">
+          <span class="cat-card-top"><span class="mono-idx">{cat.index}</span><span class="cat-count">{TOOLS.filter((t) => t.categorySlug === cat.slug).length} tools</span></span>
+          <span class="cat-card-name">{cat.name}</span>
+          <span class="cat-card-blurb">{cat.blurb}</span>
+        </button>
+      ))}
+    </div>
+  </section>
+
   <div class="tool-filter-bar" role="region" aria-label="Filter tools">
     <div class="filter-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -75,9 +96,7 @@ const jsonLd = {
     <div class="filter-cats" role="group" aria-label="Filter by category">
       <button type="button" class="filter-btn is-active" data-cat="all">All ({TOOLS.length})</button>
       {TOOL_CATEGORIES.map((c) => (
-        <button type="button" class="filter-btn" data-cat={c.slug}>
-          {c.name} <span class="cat-count">{TOOLS.filter((t) => t.categorySlug === c.slug).length}</span>
-        </button>
+        <button type="button" class="filter-btn" data-cat={c.slug}>{c.name}</button>
       ))}
     </div>
   </div>
@@ -91,9 +110,9 @@ const jsonLd = {
     {TOOL_CATEGORIES.map((cat) => {
       const items = TOOLS.filter((t) => t.category === cat.name);
       return (
-        <div class="tool-group" data-group={cat.slug} id={cat.slug}>
+        <div class="tool-group" data-group={cat.slug}>
           <div class="tool-group-meta">
-            <span class="mono-idx">{cat.index} · {items.length} TOOLS</span>
+            <span class="mono-idx">{cat.index}</span>
             <h3>{cat.name}</h3>
             <p>{cat.blurb}</p>
           </div>
@@ -161,6 +180,7 @@ const jsonLd = {
   <script>
     const searchInput = document.getElementById('tool-search') as HTMLInputElement | null;
     const catButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-btn'));
+    const catCards = Array.from(document.querySelectorAll<HTMLButtonElement>('.cat-card'));
     const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.tool-card[data-search]'));
     const groups = Array.from(document.querySelectorAll<HTMLElement>('.tool-group[data-group]'));
     let activeCat = 'all';
@@ -178,12 +198,25 @@ const jsonLd = {
       });
     }
 
+    function setCategory(cat: string) {
+      activeCat = cat;
+      catButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.cat === cat));
+      catCards.forEach((c) => {
+        const on = c.dataset.cat === cat;
+        c.classList.toggle('is-active', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+      applyFilter();
+    }
+
     searchInput?.addEventListener('input', applyFilter);
     catButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCat = btn.dataset.cat || 'all';
-        catButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
-        applyFilter();
+      btn.addEventListener('click', () => setCategory(btn.dataset.cat || 'all'));
+    });
+    catCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        setCategory(card.dataset.cat || 'all');
+        document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
   </script>
