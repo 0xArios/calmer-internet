@@ -10,7 +10,7 @@ const jsonLd = {
   '@type': 'CollectionPage',
   name: 'All Browser Tools — Calmer Internet',
   url: `${siteUrl}/tools/`,
-  description: 'Complete directory of free, private browser tools for images, PDFs, QR codes, passwords, video, and local AI.',
+  description: 'Complete directory of free, private browser tools for images, PDFs, QR codes, passwords, video, the Linux kernel, and local AI.',
   mainEntity: {
     '@type': 'ItemList',
     itemListElement: TOOLS.map((t, idx) => ({
@@ -24,7 +24,7 @@ const jsonLd = {
 ---
 <BaseLayout
   title="All Browser Tools — Calmer Internet"
-  description={`Browse all ${TOOLS.length} free, client-side browser tools for image compression, resizing, cropping, Markdown to PDF, QR codes, passwords, video, and local AI.`}
+  description={`Browse all ${TOOLS.length} free, client-side browser tools for image compression, resizing, cropping, Markdown to PDF, QR codes, passwords, video, the Linux kernel, and local AI.`}
   keywords={allKeywords}
   active="tools"
   jsonLd={jsonLd}
