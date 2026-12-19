@@ -25,7 +25,8 @@ export interface ToolMeta {
     | 'lock'
     | 'video'
     | 'shield'
-    | 'micro';
+    | 'micro'
+    | 'chart';
   isNew?: boolean;
   related: string[];
 }
@@ -440,6 +441,30 @@ export const TOOLS: ToolMeta[] = [
     related: ['resize-pdf', 'images-to-pdf', 'markdown-to-pdf'],
   },
   {
+    slug: 'chart-creator',
+    url: '/tools/chart-creator/',
+    name: 'Chart Creator',
+    category: 'Documents',
+    categorySlug: 'documents',
+    shortDesc: 'Make bar, line, pie and donut charts from pasted or typed data. Export PNG or SVG.',
+    seoTitle: 'Free Chart Maker Online — Bar, Line, Pie & Donut, No Signup',
+    seoDescription:
+      'Free chart creator that runs in your browser. Paste CSV or type data, pick bar, line, pie or donut, and download a clean PNG or SVG. No signup, no upload.',
+    keywords: [
+      'chart maker',
+      'graph maker',
+      'bar chart maker',
+      'pie chart maker',
+      'csv to chart',
+      'free chart creator',
+      'export chart png',
+    ],
+    formats: ['CSV', 'TSV', 'PNG', 'SVG'],
+    icon: 'chart',
+    isNew: true,
+    related: ['markdown-to-pdf', 'compress-pdf', 'resize-pdf'],
+  },
+  {
     slug: 'qr-code',
     url: '/tools/qr-code/',
     name: 'QR Code Generator',
@@ -731,6 +756,7 @@ export const TOOL_ICONS: Record<ToolMeta['icon'], string> = {
   micro: '<rect x="5" y="5" width="14" height="14" rx="1"/><path d="M9 12h.01M15 12h.01M9 16h6"/>',
   markdown:
     '<path d="M7 3h7l5 5v13H7zM14 3v5h5M9 16l1.5-4 1.5 4 1.5-4 1.5 4"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/>',
 };
 
 export function getToolBySlug(slug: string): ToolMeta | undefined {

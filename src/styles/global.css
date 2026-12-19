@@ -902,3 +902,87 @@ pre{padding:16px;overflow:auto;border:1px solid var(--line)}
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
   html{scroll-behavior:auto}
 }
+
+/* Chart Creator (scoped) */
+/* ===== Chart Creator — append to src/styles/global.css ===== */
+/* Everything is scoped under .app-chart. No global selectors or resets. */
+
+.app-chart { color: var(--ink, #13251f); }
+.app-chart .hide { display: none !important; }
+.app-chart *, .app-chart *::before, .app-chart *::after { box-sizing: border-box; }
+.app-chart :focus-visible { outline: 2px solid var(--accent, #246352); outline-offset: 2px; }
+
+.app-chart .ch-layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.app-chart .ch-controls { display: grid; gap: 16px; min-width: 0; }
+.app-chart .ch-preview { min-width: 0; }
+@media (min-width: 960px) {
+  .app-chart .ch-layout { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .app-chart .ch-controls { grid-column: 1; grid-row: 1; }
+  .app-chart .ch-preview { grid-column: 2; grid-row: 1; position: sticky; top: 16px; }
+}
+
+.app-chart .ch-card { background: var(--surface, #fff); border: 1px solid var(--line, #d6dfd4); border-radius: 4px; padding: 16px; min-width: 0; }
+.app-chart .ch-h { margin: 0 0 12px; font-size: 1rem; font-weight: 650; letter-spacing: 0; color: var(--forest, #102a22); }
+.app-chart .ch-fs { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.app-chart .ch-fs legend { padding: 0; margin-bottom: 6px; font-size: .875rem; font-weight: 600; color: var(--muted, #4b5f56); }
+.app-chart .field { margin-bottom: 14px; }
+.app-chart .field label { display: block; margin-bottom: 6px; font-size: .875rem; font-weight: 600; color: var(--muted, #4b5f56); }
+
+.app-chart .ch-in { width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; font-size: 1rem; color: var(--ink, #13251f); background: var(--surface, #fff); border: 1px solid var(--line, #d6dfd4); border-radius: 3px; }
+.app-chart textarea.ch-in { min-height: 120px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+.app-chart .ch-in[aria-invalid="true"] { border-color: #a33a2f; background: #fdf3f1; }
+
+.app-chart .button { min-height: 44px; }
+.app-chart .button[disabled] { opacity: .5; cursor: not-allowed; }
+.app-chart .ch-ghost { background: transparent; color: var(--accent-dark, #164438); border: 1px solid var(--accent, #246352); }
+.app-chart .ch-actions { align-items: center; }
+.app-chart .ch-count { font-size: .85rem; color: var(--muted, #4b5f56); }
+
+/* data rows */
+.app-chart .ch-rowhead, .app-chart .ch-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 34%) 44px; gap: 8px; }
+.app-chart .ch-rowhead { margin-bottom: 4px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #4b5f56); }
+.app-chart .ch-row { margin-bottom: 8px; }
+.app-chart .ch-num { text-align: right; font-variant-numeric: tabular-nums; }
+.app-chart .ch-x { width: 44px; min-height: 44px; font: inherit; font-size: 1.25rem; line-height: 1; color: var(--muted, #4b5f56); background: var(--surface, #fff); border: 1px solid var(--line, #d6dfd4); border-radius: 3px; cursor: pointer; }
+.app-chart .ch-x:hover { border-color: var(--accent, #246352); color: var(--accent-dark, #164438); }
+.app-chart .ch-none { margin: 0 0 12px; color: var(--muted, #4b5f56); font-size: .9rem; }
+
+/* paste */
+.app-chart .ch-paste { margin-top: 14px; border-top: 1px solid var(--line, #d6dfd4); padding-top: 12px; }
+.app-chart .ch-paste summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--accent-dark, #164438); }
+.app-chart .ch-msg:empty { display: none; }
+.app-chart .ch-msg { margin-top: 12px; padding: 10px 12px; font-size: .9rem; border: 1px solid var(--line, #d6dfd4); border-radius: 3px; overflow-wrap: anywhere; }
+.app-chart .ch-msg ul { margin: 6px 0 0; padding-left: 18px; }
+.app-chart .ch-msg p { margin: 6px 0 0; }
+.app-chart .ch-msg--err { border-color: #a33a2f; background: #fdf3f1; color: #7a2a21; }
+.app-chart .ch-msg--ok { border-color: var(--accent, #246352); background: var(--soft, #e9f0e8); color: var(--accent-dark, #164438); }
+
+/* segmented type + palette + toggles */
+.app-chart .ch-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app-chart .ch-opt, .app-chart .ch-pal, .app-chart .ch-check { position: relative; display: block; }
+.app-chart .ch-opt input, .app-chart .ch-pal input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.app-chart .ch-opt span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; font-size: .9rem; font-weight: 600; color: var(--ink, #13251f); background: var(--surface, #fff); border: 1px solid var(--line, #d6dfd4); margin-left: -1px; cursor: pointer; }
+.app-chart .ch-opt:first-child span { margin-left: 0; border-radius: 3px 0 0 3px; }
+.app-chart .ch-opt:last-child span { border-radius: 0 3px 3px 0; }
+.app-chart .ch-opt input:checked + span { background: var(--forest, #102a22); border-color: var(--forest, #102a22); color: #fff; position: relative; z-index: 1; }
+.app-chart .ch-opt input:focus-visible + span, .app-chart .ch-pal input:focus-visible + span { outline: 2px solid var(--accent, #246352); outline-offset: 2px; z-index: 2; }
+
+.app-chart .ch-pals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.app-chart .ch-pal span { display: flex; flex-direction: column; gap: 6px; justify-content: center; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line, #d6dfd4); border-radius: 3px; background: var(--surface, #fff); cursor: pointer; }
+.app-chart .ch-pal b { font-size: .85rem; font-weight: 600; }
+.app-chart .ch-pal input:checked + span { border-color: var(--accent, #246352); box-shadow: inset 0 0 0 1px var(--accent, #246352); background: var(--soft, #e9f0e8); }
+.app-chart .ch-chips { display: block; max-width: 100%; height: 12px; }
+
+.app-chart .ch-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.app-chart .ch-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: .95rem; }
+.app-chart .ch-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent, #246352); flex: none; }
+.app-chart .ch-hint { margin: 12px 0 0; font-size: .85rem; color: var(--muted, #4b5f56); }
+
+/* preview */
+.app-chart .ch-stage { border: 1px solid var(--line, #d6dfd4); border-radius: 4px; background: var(--surface, #fff); overflow: hidden; }
+.app-chart .ch-stage svg { display: block; width: 100%; height: auto; }
+.app-chart .ch-stage--clear { background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='8' height='8' fill='%23eef2ec'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23eef2ec'/%3E%3C/svg%3E"); }
+.app-chart .ch-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 24px; text-align: center; color: var(--muted, #4b5f56); border: 1px dashed var(--line, #d6dfd4); margin: 12px; border-radius: 3px; }
+.app-chart .ch-empty strong { color: var(--forest, #102a22); }
+.app-chart .ch-status { min-height: 1.4em; margin: 10px 0 0; font-size: .875rem; color: var(--muted, #4b5f56); }
+/* ===== end Chart Creator ===== */

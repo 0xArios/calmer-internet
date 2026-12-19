@@ -1,0 +1,48 @@
+---
+import ToolShell from '../../components/ToolShell.astro';
+
+const steps = [
+  'Type values into the table, or open "Paste CSV or TSV" and paste label,value lines.',
+  'Pick a chart type (bar, line, pie or donut), then set a title, palette and background.',
+  'Check the live preview. Everything updates as you type.',
+  'Download the chart as a PNG (2× or 3×) or as an SVG.',
+];
+
+const faqs = [
+  {
+    q: 'Is my data uploaded anywhere?',
+    a: 'No. The chart is drawn in your browser and nothing is sent to a server. There are no accounts, no analytics on your data, and the tool keeps working offline once the page has loaded. Your data is not saved, so reloading the page resets it.',
+  },
+  {
+    q: 'Which export formats are available?',
+    a: 'PNG at 2× or 3× resolution, and SVG (a vector file you can edit or scale freely). Both support a transparent background.',
+  },
+  {
+    q: 'What data can I paste?',
+    a: 'One label and value per line, separated by commas, semicolons, tabs or spaces. A header row is optional. If a line cannot be read, you get an error naming the line and nothing is imported, so data is never dropped silently.',
+  },
+  {
+    q: 'Is there a limit on data points?',
+    a: 'Yes, 50 rows. Pie and donut charts leave out zero and negative values and tell you when they do. Bar and line charts handle negative values.',
+  },
+  {
+    q: 'Why does the chart use a system font instead of Inter?',
+    a: 'PNG export renders the chart as an image, and browsers do not allow web fonts inside that step. The chart uses your device’s system font so the preview and the download look the same.',
+  },
+  {
+    q: 'Why is the chart narrower on my phone?',
+    a: 'The chart is drawn to fit your screen so text stays readable, and the export matches what you see. For a wider image, use the tool on a larger screen or export the SVG.',
+  },
+];
+---
+
+<ToolShell
+  slug="chart-creator"
+  title="Chart Creator"
+  description="Make clean bar, line, pie and donut charts from pasted or typed data. Free, no signup, runs entirely in your browser. Export as PNG or SVG."
+  steps={steps}
+  faqs={faqs}
+>
+  <div id="tool-app" class="app-chart"></div>
+  <script>import '../../scripts/chart-creator.js';</script>
+</ToolShell>
