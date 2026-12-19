@@ -27,6 +27,7 @@ Calmer Internet is a collection of 28 free, privacy-first web tools. Every tool 
 - [Markdown to PDF](https://calmer-internet.vercel.app/tools/markdown-to-pdf/): Paste Markdown and save a clean, selectable-text PDF with tables and code blocks.
 - [Resize PDF](https://calmer-internet.vercel.app/tools/resize-pdf/): Change PDF page size to A4, A5, Letter or a custom scale — text stays selectable.
 - [Compress PDF](https://calmer-internet.vercel.app/tools/compress-pdf/): Shrink PDF file size by recompressing its images — text stays selectable.
+- [Chart Creator](https://calmer-internet.vercel.app/tools/chart-creator/): Make bar, line, pie and donut charts from pasted or typed data. Export PNG or SVG.
 
 ## Text & Security
 
