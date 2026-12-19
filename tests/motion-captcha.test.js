@@ -39,3 +39,10 @@ test('uniform-field density ratio inside vs outside glyph ≈ 1', () => {
   console.log('density ratio inside/outside:', densityRatio.toFixed(3));
   assert.ok(densityRatio > 0.9 && densityRatio < 1.1, `ratio ${densityRatio}`);
 });
+
+test('drift+rotate anti-stacking present', () => {
+  assert.ok(src.includes('DRIFT_AMP = 24'));
+  assert.ok(src.includes('ROTATE_EVERY = 30'));
+  assert.ok(src.includes('driftOffset'));
+  assert.ok(/frameCount % ROTATE_EVERY/.test(src));
+});

@@ -96,9 +96,23 @@ function buildMask(char) {
   return octx.getImageData(0, 0, W, H).data;
 }
 
+// Anti-stacking: the glyph centre drifts slowly (±24px) and the coherent
+// direction rotates every 30 frames, so stacking/averaging many frames or
+// averaging a velocity field smears the glyph away instead of revealing it.
+let frameCount = 0;
+let driftPhaseX = 0, driftPhaseY = 0;
+const DRIFT_AMP = 24;
+const ROTATE_EVERY = 30;
+function driftOffset() {
+  return {
+    dx: Math.sin(driftPhaseX) * DRIFT_AMP,
+    dy: Math.sin(driftPhaseY) * (DRIFT_AMP * 0.66),
+  };
+}
 function inMask(x, y) {
-  const xi = Math.max(0, Math.min(W - 1, x | 0));
-  const yi = Math.max(0, Math.min(H - 1, y | 0));
+  const { dx, dy } = driftOffset();
+  const xi = Math.max(0, Math.min(W - 1, (x - dx) | 0));
+  const yi = Math.max(0, Math.min(H - 1, (y - dy) | 0));
   return mask[(yi * W + xi) * 4] > 128;
 }
 
@@ -110,6 +124,7 @@ function spawn(level, dirVx, dirVy) {
   const x = Math.random() * W, y = Math.random() * H;
   return {
     x, y,
+    coherent,
     cvx: coherent ? dirVx : Math.cos(a) * level.speed,
     cvy: coherent ? dirVy : Math.sin(a) * level.speed,
     bvx: Math.cos(a) * level.speed,
@@ -129,6 +144,9 @@ function newChallenge() {
   const dir = Math.random() * Math.PI * 2;
   dirVx = Math.cos(dir) * level.speed;
   dirVy = Math.sin(dir) * level.speed;
+  frameCount = 0;
+  driftPhaseX = Math.random() * Math.PI * 2;
+  driftPhaseY = Math.random() * Math.PI * 2;
   dots = Array.from({ length: level.dots }, () => spawn(level, dirVx, dirVy));
   $('#mc-answer').value = '';
   $('#mc-status').textContent = '';
@@ -156,6 +174,15 @@ function frame() {
   raf = null;
   if (paused || document.hidden) return;
   const level = LEVELS[$('#mc-difficulty').value];
+  frameCount++;
+  driftPhaseX += 0.011;
+  driftPhaseY += 0.0073;
+  if (frameCount % ROTATE_EVERY === 0) {
+    const dir = Math.random() * Math.PI * 2;
+    dirVx = Math.cos(dir) * level.speed;
+    dirVy = Math.sin(dir) * level.speed;
+    for (const d of dots) if (d.coherent) { d.cvx = dirVx; d.cvy = dirVy; }
+  }
   const sx = canvas.width / W, sy = canvas.height / H;
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
