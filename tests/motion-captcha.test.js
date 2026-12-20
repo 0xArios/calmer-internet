@@ -40,6 +40,13 @@ test('uniform-field density ratio inside vs outside glyph ≈ 1', () => {
   assert.ok(densityRatio > 0.9 && densityRatio < 1.1, `ratio ${densityRatio}`);
 });
 
+test('per-dot direction jitter ±110° applied to coherent dots', () => {
+  assert.ok(src.includes('JITTER_DEG = 110'));
+  assert.ok(src.includes('const jitter = (Math.random() * 2 - 1) * JITTER_RAD'));
+  assert.ok(src.includes('Math.cos(dirAngle + jitter)'));
+  assert.ok(src.includes('d.jitter'));
+});
+
 test('drift+rotate anti-stacking present', () => {
   assert.ok(src.includes('DRIFT_AMP = 24'));
   assert.ok(src.includes('ROTATE_EVERY = 30'));

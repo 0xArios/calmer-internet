@@ -99,10 +99,20 @@ function buildMask(char) {
 // Anti-stacking: the glyph centre drifts slowly (±24px) and the coherent
 // direction rotates every 30 frames, so stacking/averaging many frames or
 // averaging a velocity field smears the glyph away instead of revealing it.
+// Per-dot direction jitter: each coherent dot keeps its own uniform ±110°
+// offset from the global direction for its lifetime, removing the single
+// exact velocity spike optical-flow selection relies on. Pooled mean
+// direction is preserved (effective coherence ≈0.49×coherence), which is
+// what human motion grouping integrates. Honest limit (Round 1): a
+// distribution-aware weighted attacker still recovers it in simulation.
 let frameCount = 0;
 let driftPhaseX = 0, driftPhaseY = 0;
 const DRIFT_AMP = 24;
 const ROTATE_EVERY = 30;
+// Uniform per-dot direction jitter half-width (degrees); mean resultant
+// ≈0.49, effective coherence ≈0.49 easy / 0.42 medium / 0.32 hard.
+const JITTER_DEG = 110;
+const JITTER_RAD = (JITTER_DEG * Math.PI) / 180;
 function driftOffset() {
   return {
     dx: Math.sin(driftPhaseX) * DRIFT_AMP,
@@ -116,17 +126,21 @@ function inMask(x, y) {
   return mask[(yi * W + xi) * 4] > 128;
 }
 
-function spawn(level, dirVx, dirVy) {
+function spawn(level) {
   const a = Math.random() * Math.PI * 2;
   const coherent = Math.random() < level.coherence;
+  // Per-dot direction jitter (uniform ±JITTER_DEG), kept for the dot's
+  // lifetime and re-applied when the global direction rotates.
+  const jitter = (Math.random() * 2 - 1) * JITTER_RAD;
   // Uniform spawn over the whole canvas — never biased toward the glyph.
   // Density inside the glyph equals density outside by construction.
   const x = Math.random() * W, y = Math.random() * H;
   return {
     x, y,
     coherent,
-    cvx: coherent ? dirVx : Math.cos(a) * level.speed,
-    cvy: coherent ? dirVy : Math.sin(a) * level.speed,
+    jitter,
+    cvx: coherent ? Math.cos(dirAngle + jitter) * level.speed : Math.cos(a) * level.speed,
+    cvy: coherent ? Math.sin(dirAngle + jitter) * level.speed : Math.sin(a) * level.speed,
     bvx: Math.cos(a) * level.speed,
     bvy: Math.sin(a) * level.speed,
     // Short lifetime: re-randomised every few frames so trajectories
@@ -137,17 +151,19 @@ function spawn(level, dirVx, dirVy) {
 }
 
 let dirVx = 0, dirVy = 0;
+let dirAngle = 0;
 function newChallenge() {
   const level = LEVELS[$('#mc-difficulty').value];
   answer = CHARS[Math.floor(Math.random() * CHARS.length)];
   mask = buildMask(answer);
   const dir = Math.random() * Math.PI * 2;
+  dirAngle = dir;
   dirVx = Math.cos(dir) * level.speed;
   dirVy = Math.sin(dir) * level.speed;
   frameCount = 0;
   driftPhaseX = Math.random() * Math.PI * 2;
   driftPhaseY = Math.random() * Math.PI * 2;
-  dots = Array.from({ length: level.dots }, () => spawn(level, dirVx, dirVy));
+  dots = Array.from({ length: level.dots }, () => spawn(level));
   $('#mc-answer').value = '';
   $('#mc-status').textContent = '';
   $('#mc-status').className = 'status';
@@ -179,9 +195,13 @@ function frame() {
   driftPhaseY += 0.0073;
   if (frameCount % ROTATE_EVERY === 0) {
     const dir = Math.random() * Math.PI * 2;
+    dirAngle = dir;
     dirVx = Math.cos(dir) * level.speed;
     dirVy = Math.sin(dir) * level.speed;
-    for (const d of dots) if (d.coherent) { d.cvx = dirVx; d.cvy = dirVy; }
+    for (const d of dots) if (d.coherent) {
+      d.cvx = Math.cos(dirAngle + d.jitter) * level.speed;
+      d.cvy = Math.sin(dirAngle + d.jitter) * level.speed;
+    }
   }
   const sx = canvas.width / W, sy = canvas.height / H;
   ctx.fillStyle = '#111';
@@ -191,7 +211,7 @@ function frame() {
     d.x += inside ? d.cvx : d.bvx;
     d.y += inside ? d.cvy : d.bvy;
     if (--d.life <= 0 || d.x < 0 || d.x >= W || d.y < 0 || d.y >= H) {
-      Object.assign(d, spawn(level, dirVx, dirVy));
+      Object.assign(d, spawn(level));
     }
     // Every dot draws every frame, same size and palette: static density
     // is uniform inside and outside the glyph.
