@@ -99,20 +99,43 @@ function buildMask(char) {
 // Anti-stacking: the glyph centre drifts slowly (±24px) and the coherent
 // direction rotates every 30 frames, so stacking/averaging many frames or
 // averaging a velocity field smears the glyph away instead of revealing it.
-// Per-dot direction jitter: each coherent dot keeps its own uniform ±110°
-// offset from the global direction for its lifetime, removing the single
-// exact velocity spike optical-flow selection relies on. Pooled mean
-// direction is preserved (effective coherence ≈0.49×coherence), which is
-// what human motion grouping integrates. Honest limit (Round 1): a
-// distribution-aware weighted attacker still recovers it in simulation.
+// Patch-correlated direction jitter (Round 2): 48px cells each own a
+// uniform ±110° offset drawn once per challenge; a coherent dot takes the
+// offset of its spawn cell (refreshed from its current cell at each 30-
+// frame rotation), so neighbouring signal dots share one exact velocity
+// and cone/log-likelihood evidence is correlated, not independent. The
+// marginal per-dot distribution is unchanged (uniform ±110°, mean
+// resultant 0.49, effective coherence ≈0.49×coherence), which is what
+// human motion grouping integrates. Honest limits (Rounds 1–2): a
+// distribution-aware attacker and longer captures still recover much of
+// the glyph in simulation, and a local motion-energy attacker is stronger
+// against patches than against per-dot jitter.
 let frameCount = 0;
 let driftPhaseX = 0, driftPhaseY = 0;
 const DRIFT_AMP = 24;
 const ROTATE_EVERY = 30;
-// Uniform per-dot direction jitter half-width (degrees); mean resultant
-// ≈0.49, effective coherence ≈0.49 easy / 0.42 medium / 0.32 hard.
+// Direction-jitter half-width (degrees), drawn per patch (not per dot);
+// mean resultant ≈0.49, effective coherence ≈0.49 easy / 0.42 medium /
+// 0.32 hard (readability floor, unchanged from Round 1).
 const JITTER_DEG = 110;
 const JITTER_RAD = (JITTER_DEG * Math.PI) / 180;
+// Patch cell size (px); lookup is two divisions per spawn/rotation over a
+// 10×7 table for the 480×320 canvas — negligible on a phone.
+const PATCH_PX = 48;
+const PATCH_COLS = Math.ceil(W / PATCH_PX);
+const PATCH_ROWS = Math.ceil(H / PATCH_PX);
+let patchOffsets = null;
+function drawPatchTable() {
+  patchOffsets = new Float32Array(PATCH_COLS * PATCH_ROWS);
+  for (let i = 0; i < patchOffsets.length; i++) {
+    patchOffsets[i] = (Math.random() * 2 - 1) * JITTER_RAD;
+  }
+}
+function patchJitterAt(x, y) {
+  const cx = Math.min(PATCH_COLS - 1, Math.max(0, (x / PATCH_PX) | 0));
+  const cy = Math.min(PATCH_ROWS - 1, Math.max(0, (y / PATCH_PX) | 0));
+  return patchOffsets[cy * PATCH_COLS + cx];
+}
 function driftOffset() {
   return {
     dx: Math.sin(driftPhaseX) * DRIFT_AMP,
@@ -129,12 +152,12 @@ function inMask(x, y) {
 function spawn(level) {
   const a = Math.random() * Math.PI * 2;
   const coherent = Math.random() < level.coherence;
-  // Per-dot direction jitter (uniform ±JITTER_DEG), kept for the dot's
-  // lifetime and re-applied when the global direction rotates.
-  const jitter = (Math.random() * 2 - 1) * JITTER_RAD;
+  const x = Math.random() * W, y = Math.random() * H;
+  // Patch-correlated jitter: offset of the spawn cell, kept for the dot's
+  // lifetime, refreshed from its current cell at each direction rotation.
+  const jitter = patchJitterAt(x, y);
   // Uniform spawn over the whole canvas — never biased toward the glyph.
   // Density inside the glyph equals density outside by construction.
-  const x = Math.random() * W, y = Math.random() * H;
   return {
     x, y,
     coherent,
@@ -163,6 +186,7 @@ function newChallenge() {
   frameCount = 0;
   driftPhaseX = Math.random() * Math.PI * 2;
   driftPhaseY = Math.random() * Math.PI * 2;
+  drawPatchTable();
   dots = Array.from({ length: level.dots }, () => spawn(level));
   $('#mc-answer').value = '';
   $('#mc-status').textContent = '';
@@ -199,6 +223,7 @@ function frame() {
     dirVx = Math.cos(dir) * level.speed;
     dirVy = Math.sin(dir) * level.speed;
     for (const d of dots) if (d.coherent) {
+      d.jitter = patchJitterAt(d.x, d.y);
       d.cvx = Math.cos(dirAngle + d.jitter) * level.speed;
       d.cvy = Math.sin(dirAngle + d.jitter) * level.speed;
     }
