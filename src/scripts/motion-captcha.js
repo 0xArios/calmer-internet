@@ -1,7 +1,10 @@
-// Motion CAPTCHA prototype — random-dot kinematogram.
+// Motion CAPTCHA prototype — random-dot kinematogram (Astra Phase 1).
 // Dots inside the glyph mask move coherently; background dots move randomly.
-// The character exists only in motion: any single frame is pure noise.
-// Client-side only, no server, no tracking. Research prototype (CHAMSIN 2019).
+// The character exists only in motion. Uniform spawn is not a guarantee of
+// uniform frame density (historical measured ratio 1.053).
+// Astra Phase 1: patch/direction jitter removed entirely (0 degrees),
+// Candidate B readable defaults, fixed 60Hz timestep. Motion-perception
+// experiment, not a security barrier. Client-side only, no server/tracking.
 const app = document.querySelector('#tool-app');
 app.innerHTML = `
 <style>
@@ -13,12 +16,11 @@ app.innerHTML = `
 <div class="mc-controls">
   <div class="field"><label for="mc-difficulty">Difficulty</label>
     <select id="mc-difficulty" aria-label="Difficulty">
-      <option value="easy">Easy</option>
-      <option value="medium" selected>Medium</option>
-      <option value="hard">Hard</option>
+      <option value="easy" selected>Readable</option>
     </select></div>
   <button id="mc-pause" class="button secondary" aria-pressed="false">Pause</button>
 </div>
+<p class="hint" id="mc-params">Readable (Phase 1, pending owner phone verdict): 480×320, 2200 dots, dot size 2.8, speed 84px/s, coherence 1.00, jitter 0°, lifetime 8–16 updates, direction 900ms, drift ±8/±5.28px, glyph 240px, stroke 6. Medium/Hard are pending owner verification and are not shipped.</p>
 <canvas id="mc-canvas" width="480" height="320" role="img" aria-label="Moving dots hiding one character" aria-describedby="mc-hint"></canvas>
 <p class="hint" id="mc-hint">Watch the motion — one letter or digit is hidden in the dots. A screenshot shows only noise.</p>
 <div class="mc-controls">
@@ -51,16 +53,66 @@ const canvas = $('#mc-canvas');
 const ctx = canvas.getContext('2d');
 const W = 480, H = 320;
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-// Uniform spatial density everywhere: glyph dots are a subset of a uniform
-// field; only their velocity differs. A static frame leaks nothing.
+// Candidate B readable defaults. Only easy/readable shipped in Phase 1;
+// medium (candidate coherence 0.90) / hard (0.75) pending owner verification.
 const LEVELS = {
-  easy:   { dots: 1600, speed: 1.0, coherence: 1.0 },
-  medium: { dots: 2200, speed: 1.4, coherence: 0.85 },
-  hard:   { dots: 3000, speed: 1.8, coherence: 0.65 },
+  easy:     { label: 'Readable', dots: 2200, speed: 84, coherence: 1.0 },
+  readable: { label: 'Readable', dots: 2200, speed: 84, coherence: 1.0 },
 };
-// Matched palettes: glyph and noise dots share colours, no near-black dots
-// that could read as static text in a single frame.
 const PALETTE = ['#f5f5f5', '#d9d9d9', '#bfbfbf', '#e8e8e8', '#cccccc'];
+const SIM_HZ = 60;
+const SIM_DT_MS = 1000 / SIM_HZ;
+const MAX_CATCHUP_STEPS = 3;
+const DOT_SIZE = 2.8;
+const LIFETIME_MIN_UPDATES = 8;
+const LIFETIME_MAX_UPDATES = 16;
+const GLYPH_PX = 240;
+const STROKE_PX = 6;
+const JITTER_DEG = 0;
+const DRIFT_AMP = 8;
+const DRIFT_AMP_X = 8;
+const DRIFT_AMP_Y = 5.28;
+const DIRECTION_DURATION_MS = 900;
+const ROTATE_EVERY = Math.round((DIRECTION_DURATION_MS / 1000) * SIM_HZ); // 54 updates
+
+function createFixedTimestep() {
+  let accumulatorMs = 0;
+  let lastMs = null;
+  let totalSteps = 0;
+  return {
+    advance(nowMs) {
+      if (lastMs === null) { lastMs = nowMs; return 0; }
+      let elapsedMs = nowMs - lastMs;
+      lastMs = nowMs;
+      if (!(elapsedMs > 0)) elapsedMs = 0;
+      accumulatorMs += elapsedMs;
+      let steps = 0;
+      while (accumulatorMs >= SIM_DT_MS - 1e-9 && steps < MAX_CATCHUP_STEPS) {
+        accumulatorMs -= SIM_DT_MS;
+        if (accumulatorMs < 0 && accumulatorMs > -1e-6) accumulatorMs = 0;
+        steps++;
+        totalSteps++;
+      }
+      if (accumulatorMs >= SIM_DT_MS) accumulatorMs = 0;
+      return steps;
+    },
+    reset(nowMs) {
+      accumulatorMs = 0;
+      lastMs = typeof nowMs === 'number' ? nowMs : null;
+    },
+    get totalSteps() { return totalSteps; },
+    get accumulatorMs() { return accumulatorMs; },
+  };
+}
+const timestep = createFixedTimestep();
+
+function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+function currentLevel() {
+  const d = $('#mc-difficulty').value;
+  return hasOwn(LEVELS, d) ? LEVELS[d] : LEVELS.easy;
+}
 
 let answer = '';
 let dots = [];
@@ -72,8 +124,13 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function fitCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = Math.min(canvas.clientWidth || W, W);
-  canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssW * (H / W) * dpr);
+  const nextW = Math.round(cssW * dpr);
+  const nextH = Math.round(cssW * (H / W) * dpr);
+  // Do not assign dimensions when unchanged (assignment clears the bitmap).
+  if (canvas.width === nextW && canvas.height === nextH) return;
+  canvas.width = nextW;
+  canvas.height = nextH;
+  if (dots.length) drawOnce();
 }
 new ResizeObserver(fitCanvas).observe(canvas);
 fitCanvas();
@@ -88,62 +145,25 @@ function buildMask(char) {
   octx.font = 'bold 240px Arial, sans-serif';
   octx.textAlign = 'center';
   octx.textBaseline = 'middle';
-  // soft outline pass widens the glyph slightly for coherent grouping
   octx.strokeStyle = 'rgba(255,255,255,0.55)';
-  octx.lineWidth = 6;
+  octx.lineWidth = STROKE_PX;
   octx.strokeText(char, W / 2, H / 2 + 8);
   octx.fillText(char, W / 2, H / 2 + 8);
   return octx.getImageData(0, 0, W, H).data;
 }
 
-// Anti-stacking: the glyph centre drifts slowly (±24px) and the coherent
-// direction rotates every 30 frames, so stacking/averaging many frames or
-// averaging a velocity field smears the glyph away instead of revealing it.
-// Patch-correlated direction jitter (Round 2): 48px cells each own a
-// uniform ±110° offset drawn once per challenge; a coherent dot takes the
-// offset of its spawn cell (refreshed from its current cell at each 30-
-// frame rotation), so neighbouring signal dots share one exact velocity
-// and cone/log-likelihood evidence is correlated, not independent. The
-// marginal per-dot distribution is unchanged (uniform ±110°, mean
-// resultant 0.49, effective coherence ≈0.49×coherence), which is what
-// human motion grouping integrates. Honest limits (Rounds 1–2): a
-// distribution-aware attacker and longer captures still recover much of
-// the glyph in simulation, and a local motion-energy attacker is stronger
-// against patches than against per-dot jitter.
-let frameCount = 0;
+// Anti-stacking: glyph centre drifts ±8px x / ±5.28px y; coherent direction
+// re-randomised every 900ms (54 updates). Jitter removed entirely (0 deg).
+let updateCount = 0;
 let driftPhaseX = 0, driftPhaseY = 0;
-const DRIFT_AMP = 24;
-const ROTATE_EVERY = 30;
-// Direction-jitter half-width (degrees), drawn per patch (not per dot);
-// mean resultant ≈0.49, effective coherence ≈0.49 easy / 0.42 medium /
-// 0.32 hard (readability floor, unchanged from Round 1).
-const JITTER_DEG = 110;
-const JITTER_RAD = (JITTER_DEG * Math.PI) / 180;
-// Patch cell size (px); lookup is two divisions per spawn/rotation over a
-// 10×7 table for the 480×320 canvas — negligible on a phone.
-const PATCH_PX = 48;
-const PATCH_COLS = Math.ceil(W / PATCH_PX);
-const PATCH_ROWS = Math.ceil(H / PATCH_PX);
-let patchOffsets = null;
-function drawPatchTable() {
-  patchOffsets = new Float32Array(PATCH_COLS * PATCH_ROWS);
-  for (let i = 0; i < patchOffsets.length; i++) {
-    patchOffsets[i] = (Math.random() * 2 - 1) * JITTER_RAD;
-  }
-}
-function patchJitterAt(x, y) {
-  const cx = Math.min(PATCH_COLS - 1, Math.max(0, (x / PATCH_PX) | 0));
-  const cy = Math.min(PATCH_ROWS - 1, Math.max(0, (y / PATCH_PX) | 0));
-  return patchOffsets[cy * PATCH_COLS + cx];
-}
+let dirAngle = 0;
 function driftOffset() {
   return {
-    dx: Math.sin(driftPhaseX) * DRIFT_AMP,
-    dy: Math.sin(driftPhaseY) * (DRIFT_AMP * 0.66),
+    dx: Math.sin(driftPhaseX) * DRIFT_AMP_X,
+    dy: Math.sin(driftPhaseY) * DRIFT_AMP_Y,
   };
 }
-function inMask(x, y) {
-  const { dx, dy } = driftOffset();
+function inMask(x, y, dx, dy) {
   const xi = Math.max(0, Math.min(W - 1, (x - dx) | 0));
   const yi = Math.max(0, Math.min(H - 1, (y - dy) | 0));
   return mask[(yi * W + xi) * 4] > 128;
@@ -153,40 +173,29 @@ function spawn(level) {
   const a = Math.random() * Math.PI * 2;
   const coherent = Math.random() < level.coherence;
   const x = Math.random() * W, y = Math.random() * H;
-  // Patch-correlated jitter: offset of the spawn cell, kept for the dot's
-  // lifetime, refreshed from its current cell at each direction rotation.
-  const jitter = patchJitterAt(x, y);
-  // Uniform spawn over the whole canvas — never biased toward the glyph.
-  // Density inside the glyph equals density outside by construction.
+  const stepSpeed = level.speed / SIM_HZ;
+  // Uniform spawn — never biased toward the glyph. (Uniform spawn does not
+  // imply uniform frame density; see header.)
   return {
     x, y,
     coherent,
-    jitter,
-    cvx: coherent ? Math.cos(dirAngle + jitter) * level.speed : Math.cos(a) * level.speed,
-    cvy: coherent ? Math.sin(dirAngle + jitter) * level.speed : Math.sin(a) * level.speed,
-    bvx: Math.cos(a) * level.speed,
-    bvy: Math.sin(a) * level.speed,
-    // Short lifetime: re-randomised every few frames so trajectories
-    // cannot be tracked long enough for naive optical-flow isolation.
-    life: 4 + Math.random() * 8,
+    cvx: coherent ? Math.cos(dirAngle) * stepSpeed : Math.cos(a) * stepSpeed,
+    cvy: coherent ? Math.sin(dirAngle) * stepSpeed : Math.sin(a) * stepSpeed,
+    bvx: Math.cos(a) * stepSpeed,
+    bvy: Math.sin(a) * stepSpeed,
+    life: LIFETIME_MIN_UPDATES + Math.random() * (LIFETIME_MAX_UPDATES - LIFETIME_MIN_UPDATES),
     color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
   };
 }
 
-let dirVx = 0, dirVy = 0;
-let dirAngle = 0;
 function newChallenge() {
-  const level = LEVELS[$('#mc-difficulty').value];
+  const level = currentLevel();
   answer = CHARS[Math.floor(Math.random() * CHARS.length)];
   mask = buildMask(answer);
-  const dir = Math.random() * Math.PI * 2;
-  dirAngle = dir;
-  dirVx = Math.cos(dir) * level.speed;
-  dirVy = Math.sin(dir) * level.speed;
-  frameCount = 0;
+  dirAngle = Math.random() * Math.PI * 2;
+  updateCount = 0;
   driftPhaseX = Math.random() * Math.PI * 2;
   driftPhaseY = Math.random() * Math.PI * 2;
-  drawPatchTable();
   dots = Array.from({ length: level.dots }, () => spawn(level));
   $('#mc-answer').value = '';
   $('#mc-status').textContent = '';
@@ -196,7 +205,7 @@ function newChallenge() {
     setPaused(true);
     $('#mc-status').textContent = 'Motion is paused because your system prefers reduced motion. Press Resume to play the challenge, or use the alternative challenge below.';
   }
-  if (!raf && !paused) raf = requestAnimationFrame(frame);
+  if (!raf && !paused) { timestep.reset(); raf = requestAnimationFrame(frame); }
   else drawOnce();
 }
 
@@ -206,43 +215,40 @@ function drawOnce() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (const d of dots) {
     ctx.fillStyle = d.color;
-    ctx.fillRect(d.x * sx, d.y * sy, 2.4 * sx, 2.4 * sy);
+    ctx.fillRect(d.x * sx, d.y * sy, DOT_SIZE * sx, DOT_SIZE * sy);
   }
 }
 
-function frame() {
-  raf = null;
-  if (paused || document.hidden) return;
-  const level = LEVELS[$('#mc-difficulty').value];
-  frameCount++;
+// One fixed 60Hz update; drift computed once per update, not per dot.
+function stepSimulation() {
+  const level = currentLevel();
+  const stepSpeed = level.speed / SIM_HZ;
+  updateCount++;
   driftPhaseX += 0.011;
   driftPhaseY += 0.0073;
-  if (frameCount % ROTATE_EVERY === 0) {
-    const dir = Math.random() * Math.PI * 2;
-    dirAngle = dir;
-    dirVx = Math.cos(dir) * level.speed;
-    dirVy = Math.sin(dir) * level.speed;
-    for (const d of dots) if (d.coherent) {
-      d.jitter = patchJitterAt(d.x, d.y);
-      d.cvx = Math.cos(dirAngle + d.jitter) * level.speed;
-      d.cvy = Math.sin(dirAngle + d.jitter) * level.speed;
-    }
+  if (updateCount % ROTATE_EVERY === 0) {
+    dirAngle = Math.random() * Math.PI * 2;
+    const cvx = Math.cos(dirAngle) * stepSpeed;
+    const cvy = Math.sin(dirAngle) * stepSpeed;
+    for (const d of dots) if (d.coherent) { d.cvx = cvx; d.cvy = cvy; }
   }
-  const sx = canvas.width / W, sy = canvas.height / H;
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const { dx, dy } = driftOffset(); // once per update
   for (const d of dots) {
-    const inside = inMask(d.x, d.y);
+    const inside = inMask(d.x, d.y, dx, dy);
     d.x += inside ? d.cvx : d.bvx;
     d.y += inside ? d.cvy : d.bvy;
     if (--d.life <= 0 || d.x < 0 || d.x >= W || d.y < 0 || d.y >= H) {
       Object.assign(d, spawn(level));
     }
-    // Every dot draws every frame, same size and palette: static density
-    // is uniform inside and outside the glyph.
-    ctx.fillStyle = d.color;
-    ctx.fillRect(d.x * sx, d.y * sy, 2.4 * sx, 2.4 * sy);
   }
+}
+
+function frame(nowMs) {
+  raf = null;
+  if (paused || document.hidden) { timestep.reset(); return; }
+  const steps = timestep.advance(nowMs);
+  for (let i = 0; i < steps; i++) stepSimulation();
+  if (steps > 0) drawOnce();
   raf = requestAnimationFrame(frame);
 }
 
@@ -254,17 +260,22 @@ function setPaused(value) {
   if (paused) {
     if (raf) cancelAnimationFrame(raf);
     raf = null;
+    timestep.reset();
     drawOnce();
   } else if (!raf) {
+    timestep.reset();
     raf = requestAnimationFrame(frame);
   }
 }
 $('#mc-pause').onclick = () => setPaused(!paused);
 document.addEventListener('visibilitychange', () => {
+  timestep.reset();
   if (document.hidden) {
     if (raf) cancelAnimationFrame(raf);
     raf = null;
+    timestep.reset();
   } else if (!paused && !raf) {
+    timestep.reset();
     raf = requestAnimationFrame(frame);
   }
 });
@@ -293,7 +304,6 @@ $('#mc-answer').addEventListener('keydown', (e) => {
 });
 let altAnswer = null;
 $('#mc-fallback').onclick = () => {
-  // Separate non-motion demo challenge. Never reveals the motion answer.
   const a = 3 + Math.floor(Math.random() * 12);
   const b = 3 + Math.floor(Math.random() * 12);
   altAnswer = a + b;
